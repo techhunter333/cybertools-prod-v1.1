@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}CyberSuite{% endblock %}</title>
+
+    {# Theme first — light / dark / auto (system) #}
+    <script>
+        (function () {
+            try {
+                var mode = localStorage.getItem('cs_theme_mode');
+                var t = localStorage.getItem('theme') || 'dark';
+                if (mode === 'auto') {
+                    t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                } else if (mode === 'light' || mode === 'dark') {
+                    t = mode;
+                } else if (t !== 'light' && t !== 'dark') {
+                    t = 'dark';
+                }
+                document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-theme-mode', mode || t);
+                // Ambient background (dot/star grid) — default on
+                var amb = localStorage.getItem('cs_ambient_bg');
+                if (amb !== 'off' && amb !== 'on') amb = 'on';
+                document.documentElement.setAttribute('data-ambient', amb);
+                // Density: comfortable | compact
+                var dens = localStorage.getItem('cs_density');
+                if (dens !== 'compact') dens = 'comfortable';
+                document.documentElement.setAttribute('data-density', dens);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-ambient', 'on');
+                document.documentElement.setAttribute('data-density', 'comfortable');
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="CyberSuite">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    {# ------------------------------------------------------------------
+       Layout chrome opens here.
+       IMPORTANT: Jinja blocks must NOT live only inside {% if authenticated %}
+       or public pages that use {% block content %} render blank.
+       ------------------------------------------------------------------ #}
+    {% if current_user.is_authenticated %}
+    <div class="app-container">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <i class="fas fa-shield-halved"></i>
+                    <span class="brand-text">CyberSuite</span>
+                    <button class="mobile-close-btn" id="sidebarClose" type="button" aria-label="Close menu">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-pressed="false">
+                        <i class="fas fa-angles-left"></i>
+                    </button>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar-circle">{{ current_user.username[0] | upper }}</div>
+                    <div class="user-details">
+                        <span class="user-name">{{ current_user.username }}</span>
+                        <a href="{{ url_for('auth.profile') }}" class="edit-profile-link">Edit Profile</a>
+                    </div>
+                </div>
+                {# Compact status strip #}
+                <div class="sidebar-status" aria-label="System status">
+                    <span class="sidebar-status-pill">
+                        <span class="blinking-dot" aria-hidden="true"></span>
+                        Online
+                    </span>
+                    <span class="sidebar-status-pill sidebar-status-muted">
+                        <i class="fas fa-lock" aria-hidden="true"></i>
+                        Local-first
+                    </span>
+                </div>
+            </div>
+
+            <div class="sidebar-menu">
+                <div class="menu-title">Main</div>
+                <ul class="nav-links">
+                   <li><a href="{{ url_for('main.dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' else '' }}">
+                    <i class="fas fa-home"></i> <span class="menu-text">Dashboard</span>
+                   </a></li>
+                   <li><a href="{{ url_for('main.activity') }}" class="nav-link {{ 'active' if request.endpoint == 'main.activity' else '' }}">
+                    <i class="fas fa-history"></i> <span class="menu-text">Activity Log</span>
+                   </a></li>
+                   <li><a href="{{ url_for('auth.profile') }}" class="nav-link {{ 'active' if request.endpoint == 'auth.profile' else '' }}">
+                    <i class="fas fa-user"></i> <span class="menu-text">Profile</span>
+                   </a></li>
+                </ul>
+
+                <div class="menu-title">Favorites</div>
+                {% if user_favorites %}
+                <ul class="nav-links sidebar-favs">
+                    {% for fav in user_favorites[:10] %}
+                    <li>
+                        <a href="{{ url_for(fav.tool_endpoint) }}" class="nav-link {{ 'active' if request.endpoint == fav.tool_endpoint else '' }}">
+                            <i class="fas fa-star"></i>
+                            <span class="menu-text">{{ fav.tool_name }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="sidebar-empty-card">
+                    <i class="far fa-star" aria-hidden="true"></i>
+                    <p>Star tools on the dashboard to pin them here for one-click access.</p>
+                    <a href="{{ url_for('main.dashboard') }}" class="sidebar-empty-link">Browse tools →</a>
+                </div>
+                {% endif %}
+
+                {% if current_user.is_admin %}
+                <div class="menu-title">Administration</div>
+                <ul class="nav-links">
+                    <li><a href="{{ url_for('admin.index') }}" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin') else '' }}">
+                        <i class="fas fa-user-shield"></i> <span class="menu-text">Admin Panel</span>
+                    </a></li>
+                </ul>
+                {% endif %}
+
+                <div class="menu-title">Resources</div>
+                <ul class="nav-links">
+                    <li><a href="{{ url_for('main.security') }}" class="nav-link {{ 'active' if request.endpoint == 'main.security' else '' }}">
+                        <i class="fas fa-shield-halved"></i> <span class="menu-text">Security &amp; Trust</span>
+                    </a></li>
+                    <li><a href="{{ url_for('main.security_checklist') }}" class="nav-link {{ 'active' if request.endpoint == 'main.security_checklist' else '' }}">
+                        <i class="fas fa-clipboard-check"></i> <span class="menu-text">Security checklist</span>
+                    </a></li>
+                    <li><a href="{{ url_for('main.privacy_map') }}" class="nav-link {{ 'active' if request.endpoint == 'main.privacy_map' else '' }}">
+                        <i class="fas fa-table"></i> <span class="menu-text">Privacy map</span>
+                    </a></li>
+                    <li><a href="{{ url_for('main.about') }}" class="nav-link {{ 'active' if request.endpoint == 'main.about' else '' }}">
+                        <i class="fas fa-building"></i> <span class="menu-text">About</span>
+                    </a></li>
+                    <li><a href="{{ url_for('main.faq') }}" class="nav-link {{ 'active' if request.endpoint == 'main.faq' else '' }}">
+                        <i class="fas fa-circle-question"></i> <span class="menu-text">FAQ</span>
+                    </a></li>
+                    <li><a href="{{ url_for('main.contact') }}" class="nav-link {{ 'active' if request.endpoint == 'main.contact' else '' }}">
+                        <i class="fas fa-envelope"></i> <span class="menu-text">Contact</span>
+                    </a></li>
+                </ul>
+
+                <div class="menu-title">Workspace</div>
+                <ul class="nav-links">
+                    <li>
+                        <a href="#" class="nav-link" id="csOpenNotes" role="button">
+                            <i class="fas fa-note-sticky"></i>
+                            <span class="menu-text">Scratch pad</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="csOpenShortcuts" role="button">
+                            <i class="fas fa-keyboard"></i>
+                            <span class="menu-text">Keyboard shortcuts</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="csExportWorkspace" role="button">
+                            <i class="fas fa-download"></i>
+                            <span class="menu-text">Export prefs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="csExportFavorites" role="button">
+                            <i class="fas fa-star"></i>
+                            <span class="menu-text">Export favorites</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="csImportWorkspace" role="button">
+                            <i class="fas fa-upload"></i>
+                            <span class="menu-text">Import prefs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="csWipeWorkspace" role="button">
+                            <i class="fas fa-trash"></i>
+                            <span class="menu-text">Wipe local data</span>
+                        </a>
+                    </li>
+                </ul>
+                <input type="file" id="csImportFile" accept="application/json,.json" hidden>
+
+                <div class="menu-title">System</div>
+                <ul class="nav-links">
+                    <li>
+                        <a href="#" class="nav-link theme-toggle-link" role="button">
+                            <i class="fas fa-moon" id="theme-toggle-icon"></i>
+                            <span class="menu-text">Toggle Theme</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link ambient-toggle-link" id="ambientToggleLink" role="button" aria-pressed="true" title="Ambient background is on — click to turn off">
+                            <i class="fas fa-star" id="ambient-toggle-icon"></i>
+                            <span class="menu-text" id="ambient-toggle-label">Ambient background: On</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link" id="densityToggleLink" role="button" aria-pressed="false"
+                           title="UI density: Comfortable = more spacing · Compact = tighter layout. Click to switch.">
+                            <i class="fas fa-compress"></i>
+                            <span class="menu-text" id="density-toggle-label">UI density: Comfortable</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="sidebar-tip-card">
+                    <div class="sidebar-tip-title"><i class="fas fa-lightbulb"></i> Privacy tip</div>
+                    <p>Crypto runs in your browser. Keys and secrets stay on this device.</p>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('auth.logout') }}" class="nav-link logout-link">
+                    <i class="fas fa-sign-out-alt"></i> <span class="menu-text">Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open menu"><i class="fas fa-bars"></i></button>
+                    <div class="page-title">{% block header %}Dashboard{% endblock %}</div>
+                </div>
+
+                <div class="top-bar-center">
+                    <div class="cs-top-search" role="search">
+                        <label class="cs-top-search-field" for="cs-global-search">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="cs-global-search" class="cs-top-search-input" placeholder="Search tools…" autocomplete="off" aria-label="Search tools">
+                        </label>
+                        <button type="button" id="csOpenPalette" class="cs-top-search-btn" title="Command palette (Ctrl+K)">
+                            <i class="fas fa-terminal" aria-hidden="true"></i>
+                            <span class="desktop-text">Command</span>
+                            <kbd class="desktop-text">Ctrl K</kbd>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="top-bar-right">
+                    <button type="button" id="headerThemeToggle" class="cs-header-theme-btn" title="Toggle theme (Dark → Light → Auto)" aria-label="Toggle dark and light theme">
+                        <i class="fas fa-moon" id="header-theme-icon" aria-hidden="true"></i>
+                        <span class="desktop-text cs-header-theme-label">Theme</span>
+                    </button>
+                    <div id="session-timer" class="status-badge" title="Session ends at midnight IST">
+                        <i class="fas fa-hourglass-half"></i>
+                        <span class="desktop-text" style="font-weight: 500; font-size: 0.75rem; margin-right: 2px;">Session </span>
+                        <span id="time-left" style="font-variant-numeric: tabular-nums; font-size: 0.8125rem;">…</span>
+                    </div>
+                    {% block dashboard_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <div class="scroll-container">
+                <div class="content-wrapper">
+    {% else %}
+    {# Guest / auth / public pages (login, register, about, faq, …) #}
+    <div class="public-shell">
+        {# Hide topbar on auth split-screens (login/register/etc.) #}
+        {% if not (request.endpoint and request.endpoint.startswith('auth.')) %}
+        <header class="public-topbar">
+            <a href="{{ url_for('auth.login') }}" class="public-brand">
+                <i class="fas fa-shield-halved"></i>
+                <span>CyberSuite</span>
+            </a>
+            <nav class="public-nav">
+                <a href="{{ url_for('main.about') }}">About</a>
+                <a href="{{ url_for('main.faq') }}">FAQ</a>
+                <a href="{{ url_for('main.contact') }}">Contact</a>
+                <a href="{{ url_for('auth.login') }}" class="btn-primary public-login-btn">Log in</a>
+            </nav>
+        </header>
+        {% endif %}
+        <div class="public-content">
+    {% endif %}
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    <div class="flash-toast-source" data-flash-toast hidden aria-hidden="true">
+                        {% for category, message in messages %}
+                        <div class="alert {{ category }}" data-flash-toast>{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+
+                    {% if current_user.is_authenticated and site_announcement and site_announcement.is_active and site_announcement.message %}
+                    <div class="cs-site-banner {{ site_announcement.level or 'info' }}" role="status">
+                        <i class="fas fa-bullhorn" aria-hidden="true"></i>
+                        <div>{{ site_announcement.message }}</div>
+                    </div>
+                    {% endif %}
+
+                    {# Both blocks live outside the auth if/else so they always render #}
+                    {% block content %}{% endblock %}
+                    {% block auth_content %}{% endblock %}
+
+    {% if current_user.is_authenticated %}
+                </div>{# /.content-wrapper #}
+
+                <footer class="main-footer">
+                    <div class="footer-grid">
+                        <div class="footer-col">
+                            <div style="font-weight: 700; font-size: 1rem; color: var(--text-main); margin-bottom: 10px; letter-spacing: -0.02em;">
+                                <i class="fas fa-shield-halved"></i> CyberSuite
+                            </div>
+                            <div id="live-clock" style="font-variant-numeric: tabular-nums; font-size: 0.95rem; color: var(--text-muted);">00:00:00</div>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">
+                                &copy; <span id="footer-year"></span> CyberSuite · Local-first tools
+                                <span id="cs-app-version-slot"></span>
+                            </p>
+                        </div>
+
+                        <div class="footer-col">
+                            <h4>Company</h4>
+                            <a href="{{ url_for('main.about') }}">About Us</a>
+                            <a href="{{ url_for('main.faq') }}">FAQ</a>
+                            <a href="{{ url_for('main.contact') }}">Contact Us</a>
+                            <a href="{{ url_for('main.security') }}">Security &amp; Trust</a>
+                            <a href="{{ url_for('main.privacy_policy') }}">Privacy Policy</a>
+                            <a href="{{ url_for('main.terms_of_service') }}">Terms of Service</a>
+                        </div>
+
+                        <div class="footer-col">
+                            <h4>Live Stats</h4>
+                            <div class="stat-row">
+                                <span><i class="fas fa-users"></i> Total Visits:</span>
+                                <span class="stat-num">{{ visitor_total }}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span><i class="fas fa-chart-line"></i> Today:</span>
+                                <span class="stat-num">{{ visitor_today }}</span>
+                            </div>
+                        </div>
+
+                        <div class="footer-col">
+                            <h4>Newsletter</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">Stay updated with new tools.</p>
+                            <form action="{{ url_for('main.subscribe') }}" method="POST" style="display: flex; gap: 6px; margin-top: 10px;">
+                                <input type="email" name="email" placeholder="Email" class="form-control" style="padding: 8px; font-size: 0.85rem;" required>
+                                <button type="submit" class="btn-primary" style="padding: 6px 12px; width: auto;"><i class="fas fa-paper-plane"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </footer>
+            </div>{# /.scroll-container #}
+        </main>
+
+        <div class="overlay" id="mobileOverlay"></div>
+    </div>{# /.app-container #}
+    {% else %}
+        </div>{# /.public-content #}
+    </div>{# /.public-shell #}
+    {% endif %}
+
+    <div id="cs-toast-stack" aria-live="polite" aria-relevant="additions"></div>
+
+    <script src="{{ url_for('static', filename='js/tools-catalog.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tools-help.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/toasts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app-features.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/stars.js') }}"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}").catch(function () {});
+        });
+      }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

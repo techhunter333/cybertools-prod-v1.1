@@ -1,0 +1,554 @@
+{% extends "base.html" %}
+{% block header %}Secure Image Redactor{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+
+<div class="tool-wrapper img-tool" style="max-width: 1040px;">
+  <div class="img-hero">
+    <div class="img-hero-icon"><i class="fas fa-eye-slash"></i></div>
+    <h2>Secure Image Redactor</h2>
+    <p>Select sensitive regions and apply frosted blur — 100% in your browser.</p>
+  </div>
+
+  <div class="img-drop" id="drop-area">
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <button type="button" class="img-drop-btn" id="pick-file-btn">
+      <i class="fas fa-cloud-upload-alt"></i>
+      <strong>Choose or drop an image</strong>
+      <span>PNG, JPG, WEBP · stays on this device</span>
+    </button>
+  </div>
+
+  <div id="editor-container" class="img-editor" hidden>
+    <!-- Toolbar: wraps cleanly on mobile -->
+    <div class="img-toolbar" role="toolbar" aria-label="Redactor tools">
+      <div class="img-tool-group">
+        <button type="button" id="change-image-btn" class="img-chip" title="Change image">
+          <i class="fas fa-image"></i><span>Image</span>
+        </button>
+      </div>
+
+      <div class="img-tool-group img-seg" role="group" aria-label="Mode">
+        <button type="button" id="mode-move" class="img-chip" title="Pan image">
+          <i class="fas fa-hand-paper"></i><span>Move</span>
+        </button>
+        <button type="button" id="mode-crop" class="img-chip is-active" title="Select area">
+          <i class="fas fa-vector-square"></i><span>Select</span>
+        </button>
+        <button type="button" id="mode-clear" class="img-chip img-chip-danger" title="Clear selection">
+          <i class="fas fa-times"></i><span>Clear</span>
+        </button>
+      </div>
+
+      <div class="img-tool-group">
+        <button type="button" id="btn-undo" class="img-chip img-icon-only" disabled title="Undo">
+          <i class="fas fa-undo"></i>
+        </button>
+        <button type="button" id="btn-redo" class="img-chip img-icon-only" disabled title="Redo">
+          <i class="fas fa-redo"></i>
+        </button>
+      </div>
+
+      <div class="img-slider-block">
+        <div class="img-slider-head">
+          <label for="blur-intensity"><i class="fas fa-droplet"></i> Blur</label>
+          <span id="blur-percent">30%</span>
+        </div>
+        <input type="range" id="blur-intensity" min="0" max="100" value="30" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
+      </div>
+
+      <div class="img-actions">
+        <button type="button" id="blur-btn" class="btn-primary img-btn">
+          <i class="fas fa-fill-drip"></i> Apply blur
+        </button>
+        <button type="button" id="download-btn" class="btn-primary img-btn img-btn-save">
+          <i class="fas fa-download"></i> Save
+        </button>
+      </div>
+    </div>
+
+    <p class="img-tip" id="editor-tip">
+      <i class="fas fa-circle-info"></i>
+      Drag a box over text or faces, set blur strength, then <strong>Apply blur</strong>. Undo if needed.
+    </p>
+
+    <div class="img-canvas-wrap">
+      <img id="image-target" alt="Image to redact">
+    </div>
+  </div>
+
+  <div id="redact-error" class="alert error img-alert" style="display:none;" role="alert"></div>
+</div>
+
+<style>
+.img-tool .img-hero { text-align: center; margin-bottom: 1.35rem; }
+.img-hero-icon { font-size: 2.6rem; color: var(--accent); margin-bottom: 0.4rem; }
+.img-hero h2 { margin: 0; font-size: 1.65rem; color: var(--text-main); font-weight: 750; letter-spacing: -0.02em; }
+.img-hero p { margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.95rem; }
+
+.img-drop {
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  background: var(--bg-body);
+  margin-bottom: 1rem;
+  transition: border-color .15s, background .15s;
+}
+.img-drop.is-drag {
+  border-color: var(--ink, #0a0a0a);
+  background: var(--canvas-soft, rgba(0,0,0,.04));
+}
+.img-drop-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 2.25rem 1.25rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main);
+  font-family: inherit;
+}
+.img-drop-btn i { font-size: 2.25rem; color: var(--accent); margin-bottom: 0.35rem; }
+.img-drop-btn strong { font-size: 1.05rem; }
+.img-drop-btn span { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
+
+.img-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: stretch;
+  background: var(--bg-card, var(--canvas-elevated));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.img-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.img-seg {
+  padding: 0.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-body);
+}
+.img-chip {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0 !important;
+  padding: 0.55rem 0.75rem !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-weight: 600 !important;
+  font-size: 0.82rem !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  white-space: nowrap;
+  min-height: 40px;
+  font-family: inherit;
+}
+.img-chip:hover:not(:disabled) {
+  background: rgba(0,0,0,.05) !important;
+  color: var(--text-main) !important;
+}
+html[data-theme="dark"] .img-chip:hover:not(:disabled) {
+  background: rgba(255,255,255,.08) !important;
+  color: #fafafa !important;
+}
+.img-chip.is-active {
+  background: #0a0a0a !important;
+  color: #fafafa !important;
+  border-color: #0a0a0a !important;
+}
+.img-chip.is-active i { color: #fafafa !important; }
+html[data-theme="dark"] .img-chip.is-active {
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+  border-color: #ffffff !important;
+}
+html[data-theme="dark"] .img-chip.is-active i { color: #0a0a0a !important; }
+.img-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.img-chip-danger { color: #ef4444 !important; }
+.img-icon-only { min-width: 40px; padding: 0.55rem !important; }
+
+.img-slider-block {
+  flex: 1 1 180px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.25rem;
+}
+.img-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-main);
+}
+.img-slider-head label { margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; }
+#blur-percent {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  min-width: 2.5rem;
+  text-align: right;
+}
+.img-slider-block input[type="range"] {
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  accent-color: #0a0a0a;
+  cursor: pointer;
+}
+html[data-theme="dark"] .img-slider-block input[type="range"] {
+  accent-color: #ffffff;
+}
+
+.img-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+.img-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: auto !important;
+  min-width: 8.5rem;
+  padding: 0.65rem 1rem !important;
+  border-radius: 10px !important;
+  font-weight: 650 !important;
+  font-size: 0.88rem !important;
+  white-space: nowrap;
+}
+.img-btn-save {
+  background: #0a0a0a !important;
+  color: #fafafa !important;
+  border-color: #0a0a0a !important;
+}
+html[data-theme="dark"] .img-btn-save {
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+  border-color: #ffffff !important;
+}
+
+.img-tip {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.img-tip i { margin-top: 0.15rem; flex-shrink: 0; }
+
+.img-canvas-wrap {
+  height: min(62vh, 560px);
+  min-height: 240px;
+  background: #18181b;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  touch-action: none;
+}
+#image-target {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.img-alert { margin-top: 0.85rem; }
+
+@media (max-width: 900px) {
+  .img-hero h2 { font-size: 1.35rem; }
+  .img-toolbar { gap: 0.55rem; padding: 0.65rem; }
+  .img-actions {
+    width: 100%;
+    margin-left: 0;
+    flex-direction: column;
+  }
+  .img-btn { width: 100% !important; min-width: 0; }
+  .img-slider-block { flex: 1 1 100%; min-width: 0; order: 10; }
+  .img-tool-group { flex: 1 1 auto; }
+  .img-seg { width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .img-seg .img-chip { width: 100%; }
+  .img-chip span { font-size: 0.78rem; }
+  .img-canvas-wrap {
+    height: min(55vh, 420px);
+    min-height: 220px;
+    border-radius: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .img-chip span { display: none; }
+  .img-chip { min-width: 44px; }
+  .img-seg .img-chip span { display: inline; font-size: 0.72rem; }
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var fileInput = document.getElementById("fileInput");
+  var image = document.getElementById("image-target");
+  var editorContainer = document.getElementById("editor-container");
+  var dropArea = document.getElementById("drop-area");
+  var pickBtn = document.getElementById("pick-file-btn");
+  var changeImageBtn = document.getElementById("change-image-btn");
+  var blurPercent = document.getElementById("blur-percent");
+  var blurBtn = document.getElementById("blur-btn");
+  var downloadBtn = document.getElementById("download-btn");
+  var btnUndo = document.getElementById("btn-undo");
+  var btnRedo = document.getElementById("btn-redo");
+  var btnMove = document.getElementById("mode-move");
+  var btnCrop = document.getElementById("mode-crop");
+  var btnClear = document.getElementById("mode-clear");
+  var intensityInput = document.getElementById("blur-intensity");
+  var errEl = document.getElementById("redact-error");
+  var cropper = null;
+  var history = [];
+  var historyIndex = -1;
+
+  function toast(msg, type) {
+    if (window.CyberToast) {
+      if (type === "error" && CyberToast.error) return CyberToast.error(msg);
+      if (CyberToast.success) return CyberToast.success(msg);
+      if (CyberToast.toast) return CyberToast.toast(msg, type || "info");
+    }
+  }
+  function showErr(msg) {
+    errEl.textContent = msg || "";
+    errEl.style.display = msg ? "block" : "none";
+  }
+
+  function saveState(newUrl) {
+    if (historyIndex < history.length - 1) history = history.slice(0, historyIndex + 1);
+    history.push(newUrl);
+    historyIndex++;
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons() {
+    btnUndo.disabled = historyIndex <= 0;
+    btnRedo.disabled = historyIndex >= history.length - 1;
+  }
+
+  function loadImage(url) {
+    image.src = url;
+    if (cropper) cropper.destroy();
+    cropper = new Cropper(image, {
+      viewMode: 1,
+      dragMode: "crop",
+      autoCrop: false,
+      background: false,
+      checkCrossOrigin: false,
+      toggleDragModeOnDblclick: false,
+      responsive: true,
+      restore: false,
+      guides: true,
+      center: true,
+      highlight: true,
+      movable: true,
+      zoomable: true,
+      zoomOnTouch: true,
+      zoomOnWheel: true,
+    });
+    setMode("crop");
+  }
+
+  function setMode(mode) {
+    if (!cropper) return;
+    if (mode === "move") {
+      cropper.setDragMode("move");
+      btnMove.classList.add("is-active");
+      btnCrop.classList.remove("is-active");
+    } else {
+      cropper.setDragMode("crop");
+      btnCrop.classList.add("is-active");
+      btnMove.classList.remove("is-active");
+    }
+  }
+
+  function resetToUpload() {
+    editorContainer.hidden = true;
+    dropArea.style.display = "";
+    fileInput.value = "";
+    if (cropper) { cropper.destroy(); cropper = null; }
+    history = [];
+    historyIndex = -1;
+    updateHistoryButtons();
+    showErr("");
+  }
+
+  function openFile(file) {
+    if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+      showErr("Please choose a valid image file.");
+      toast("Invalid image", "error");
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      showErr("Image is too large (max ~40 MB for browser editing).");
+      toast("File too large", "error");
+      return;
+    }
+    showErr("");
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      dropArea.style.display = "none";
+      editorContainer.hidden = false;
+      history = [];
+      historyIndex = -1;
+      saveState(e.target.result);
+      loadImage(e.target.result);
+      toast("Image loaded", "success");
+    };
+    reader.onerror = function () {
+      showErr("Could not read that file.");
+      toast("Read failed", "error");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  pickBtn.addEventListener("click", function () { fileInput.click(); });
+  changeImageBtn.addEventListener("click", resetToUpload);
+  fileInput.addEventListener("change", function (e) {
+    if (e.target.files && e.target.files[0]) openFile(e.target.files[0]);
+  });
+
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dropArea.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropArea.classList.add("is-drag");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dropArea.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropArea.classList.remove("is-drag");
+    });
+  });
+  dropArea.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) openFile(f);
+  });
+
+  btnUndo.addEventListener("click", function () {
+    if (historyIndex > 0) {
+      historyIndex--;
+      loadImage(history[historyIndex]);
+      updateHistoryButtons();
+    }
+  });
+  btnRedo.addEventListener("click", function () {
+    if (historyIndex < history.length - 1) {
+      historyIndex++;
+      loadImage(history[historyIndex]);
+      updateHistoryButtons();
+    }
+  });
+
+  btnMove.addEventListener("click", function () { setMode("move"); });
+  btnCrop.addEventListener("click", function () { setMode("crop"); });
+  btnClear.addEventListener("click", function () {
+    if (cropper) cropper.clear();
+  });
+
+  function updatePercent() {
+    var value = intensityInput.value;
+    blurPercent.textContent = value + "%";
+    intensityInput.setAttribute("aria-valuenow", value);
+  }
+  intensityInput.addEventListener("input", updatePercent);
+  updatePercent();
+
+  blurBtn.addEventListener("click", function () {
+    if (!cropper) return;
+    var data = cropper.getData(true);
+    if (!data.width || !data.height) {
+      showErr("Select an area first (Select mode), then apply blur.");
+      toast("Select an area to blur", "error");
+      return;
+    }
+    showErr("");
+    var canvas = cropper.getCroppedCanvas();
+    if (!canvas) return;
+    var sliderVal = parseInt(intensityInput.value, 10) || 0;
+    var tempCanvas = document.createElement("canvas");
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    var tCtx = tempCanvas.getContext("2d");
+    tCtx.drawImage(canvas, 0, 0);
+
+    var blurRadius = 5 + sliderVal * 0.8;
+    if (sliderVal > 60) blurRadius += Math.pow((sliderVal - 60) / 40, 2) * 50;
+    var passes = Math.ceil(sliderVal / 15) + 3;
+    for (var i = 0; i < passes; i++) {
+      tCtx.filter = "blur(" + blurRadius / passes + "px)";
+      tCtx.drawImage(tempCanvas, 0, 0);
+    }
+    tCtx.filter = "none";
+
+    if (sliderVal > 70) {
+      var pixelFactor = Math.floor(3 + (sliderVal - 70) / 3);
+      var w = tempCanvas.width, h = tempCanvas.height;
+      var smallW = Math.max(1, Math.floor(w / pixelFactor));
+      var smallH = Math.max(1, Math.floor(h / pixelFactor));
+      tCtx.drawImage(tempCanvas, 0, 0, w, h, 0, 0, smallW, smallH);
+      tCtx.imageSmoothingEnabled = false;
+      tCtx.drawImage(tempCanvas, 0, 0, smallW, smallH, 0, 0, w, h);
+      tCtx.imageSmoothingEnabled = true;
+    }
+
+    tCtx.globalCompositeOperation = "overlay";
+    tCtx.fillStyle = "rgba(255,255,255," + Math.min(0.6, sliderVal / 150) + ")";
+    tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    if (sliderVal > 85) {
+      tCtx.globalCompositeOperation = "lighten";
+      tCtx.fillStyle = "rgba(245,245,250," + (sliderVal - 85) / 75 + ")";
+      tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    }
+    tCtx.globalCompositeOperation = "source-over";
+
+    var originalCanvas = document.createElement("canvas");
+    var originalCtx = originalCanvas.getContext("2d");
+    originalCanvas.width = image.naturalWidth;
+    originalCanvas.height = image.naturalHeight;
+    originalCtx.drawImage(image, 0, 0);
+    originalCtx.drawImage(tempCanvas, data.x, data.y, data.width, data.height);
+
+    var newUrl = originalCanvas.toDataURL("image/jpeg", 0.95);
+    saveState(newUrl);
+    loadImage(newUrl);
+    toast("Blur applied", "success");
+  });
+
+  downloadBtn.addEventListener("click", function () {
+    if (!image.src) return;
+    var link = document.createElement("a");
+    link.download = "secure_redacted.jpg";
+    link.href = image.src;
+    link.click();
+    toast("Download started", "success");
+  });
+});
+</script>
+{% endblock %}

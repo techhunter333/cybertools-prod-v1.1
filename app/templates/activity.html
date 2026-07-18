@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block header %}User Activity Log{% endblock %}
+{% block content %}
+    <div class="tool-wrapper" style="max-width: 100%;">
+        <div class="cs-activity-bar">
+            <h2><i class="fas fa-history"></i> Your activity</h2>
+            <a class="cs-export-btn" href="{{ url_for('main.activity_export_csv') }}">
+                <i class="fas fa-file-csv"></i> Export CSV
+            </a>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>IP Address</th>
+                        <th>Timestamp (Local)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.action }}</td>
+                        <td>{{ log.ip_address }}</td>
+                        <!-- Store UTC time in data attribute -->
+                        <td class="utc-time" data-utc="{{ log.timestamp.isoformat() }}Z">
+                            {{ log.timestamp }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align:center;">No activity recorded yet. Open a tool or update your profile to generate logs.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.utc-time').forEach(el => {
+                const utcTime = el.getAttribute('data-utc');
+                if (utcTime) {
+                    const date = new Date(utcTime);
+                    // Convert to user's local time format
+                    el.textContent = date.toLocaleString();
+                }
+            });
+        });
+    </script>
+{% endblock %}

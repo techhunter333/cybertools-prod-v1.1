@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block header %}Text Diff{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width: 1000px;">
+  <div class="nt-hero">
+    <div class="nt-hero-icon"><i class="fas fa-exchange-alt"></i></div>
+    <h2>Text Diff</h2>
+    <p>Line-by-line compare for configs, logs, and notes — client-side only.</p>
+  </div>
+
+  <div class="nt-diff-grid">
+    <div class="form-group">
+      <label for="diff-a">Original (A)</label>
+      <textarea id="diff-a" class="form-control nt-mono" rows="12" spellcheck="false" placeholder="Left text…" maxlength="200000"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="diff-b">Modified (B)</label>
+      <textarea id="diff-b" class="form-control nt-mono" rows="12" spellcheck="false" placeholder="Right text…" maxlength="200000"></textarea>
+    </div>
+  </div>
+
+  <div class="nt-actions nt-actions-split">
+    <button type="button" class="btn-primary nt-btn" id="diff-run">
+      <i class="fas fa-code-branch"></i> Compare
+    </button>
+    <button type="button" class="btn-secondary nt-btn-sm" id="diff-swap">
+      <i class="fas fa-random"></i> Swap A/B
+    </button>
+    <button type="button" class="btn-secondary nt-btn-sm" id="diff-clear">
+      <i class="fas fa-eraser"></i> Clear
+    </button>
+  </div>
+
+  <div id="diff-status" class="cs-re-status">Paste text on both sides, then compare.</div>
+
+  <div id="result-area" class="nt-result">
+    <div class="nt-result-head">
+      <h4>Diff</h4>
+      <button type="button" class="btn-secondary nt-btn-sm" id="diff-copy">
+        <i class="fas fa-copy"></i> Copy
+      </button>
+    </div>
+    <pre id="diff-out" class="cs-diff-out">Paste text on both sides to compare.</pre>
+  </div>
+</div>
+
+<style>
+.nt-tool .nt-hero { text-align: center; margin-bottom: 1.5rem; }
+.nt-tool .nt-hero-icon { font-size: 2.75rem; color: var(--accent); margin-bottom: 0.5rem; }
+.nt-tool .nt-hero h2 { margin: 0; color: var(--text-main); }
+.nt-tool .nt-hero p { color: var(--text-muted); margin: 0.45rem 0 0; font-size: 0.95rem; }
+.nt-tool .form-group { margin-bottom: 1rem; min-width: 0; }
+.nt-tool .form-group label {
+  display: block; font-weight: 600; margin-bottom: 0.45rem; color: var(--text-main);
+}
+.nt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; font-size: 0.85rem !important; }
+.nt-diff-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start;
+}
+@media (max-width: 800px) { .nt-diff-grid { grid-template-columns: 1fr; } }
+.nt-actions-split {
+  display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin: 0.25rem 0 0.5rem;
+}
+.nt-actions-split .nt-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.5rem;
+  flex: 1 1 auto; min-width: 10rem; width: auto !important;
+  padding: 0.85rem 1.15rem !important; border-radius: 12px !important; font-weight: 600 !important;
+}
+.nt-btn-sm {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.4rem;
+  width: auto !important; min-width: 6.5rem; padding: 0.55rem 0.9rem !important;
+  border-radius: 10px !important; font-size: 0.82rem !important; white-space: nowrap; flex: 0 0 auto;
+}
+.cs-re-status { font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0; }
+.cs-re-status.ok { color: #16a34a; }
+.cs-re-status.err { color: #dc2626; }
+.nt-result {
+  margin-top: 0.75rem; padding: 1rem; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--bg-body);
+}
+.nt-result-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-bottom: 0.65rem; flex-wrap: wrap;
+}
+.nt-result-head h4 { margin: 0; font-size: 0.95rem; color: var(--text-main); }
+.cs-diff-out {
+  margin: 0; background: var(--bg-card, var(--canvas-elevated)); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; font-family: ui-monospace, monospace; font-size: 0.82rem;
+  line-height: 1.55; min-height: 140px; white-space: pre-wrap; word-break: break-word;
+  max-height: 480px; overflow: auto; color: var(--text-main);
+}
+.cs-diff-out .d-add { background: rgba(34,197,94,.15); }
+.cs-diff-out .d-del { background: rgba(239,68,68,.15); }
+.cs-diff-out .d-same { opacity: 0.75; }
+@media (max-width: 560px) {
+  .nt-actions-split { flex-direction: column; align-items: stretch; }
+  .nt-actions-split .nt-btn, .nt-actions-split .nt-btn-sm { width: 100% !important; min-width: 0; }
+}
+</style>
+
+<script>
+(function () {
+  var MAX_LINES = 4000;
+  var aEl = document.getElementById("diff-a");
+  var bEl = document.getElementById("diff-b");
+  var out = document.getElementById("diff-out");
+  var status = document.getElementById("diff-status");
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function diffLines(a, b) {
+    var A = a.split(/\r?\n/), B = b.split(/\r?\n/);
+    var n = A.length, m = B.length;
+    if (n > MAX_LINES || m > MAX_LINES) {
+      throw new Error("Too many lines (max " + MAX_LINES + " per side).");
+    }
+    var dp = [];
+    for (var i = 0; i <= n; i++) dp[i] = new Array(m + 1).fill(0);
+    for (i = n - 1; i >= 0; i--) {
+      for (var j = m - 1; j >= 0; j--) {
+        dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    var rows = [];
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { rows.push({ t: "same", v: A[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { rows.push({ t: "del", v: A[i] }); i++; }
+      else { rows.push({ t: "add", v: B[j] }); j++; }
+    }
+    while (i < n) rows.push({ t: "del", v: A[i++] });
+    while (j < m) rows.push({ t: "add", v: B[j++] });
+    return rows;
+  }
+
+  function run() {
+    var a = aEl.value, b = bEl.value;
+    if (!a && !b) {
+      status.className = "cs-re-status";
+      status.textContent = "Paste text on both sides, then compare.";
+      out.textContent = "Paste text on both sides to compare.";
+      return;
+    }
+    if (!a || !b) {
+      status.className = "cs-re-status err";
+      status.textContent = "Both sides need text to compare.";
+      out.textContent = "Fill both Original (A) and Modified (B).";
+      return;
+    }
+    try {
+      var rows = diffLines(a, b);
+      var adds = 0, dels = 0, same = 0;
+      rows.forEach(function (r) {
+        if (r.t === "add") adds++;
+        else if (r.t === "del") dels++;
+        else same++;
+      });
+      status.className = "cs-re-status ok";
+      status.textContent = "Same: " + same + " · Added: " + adds + " · Removed: " + dels;
+      out.innerHTML = rows.map(function (r) {
+        var cls = r.t === "add" ? "d-add" : r.t === "del" ? "d-del" : "d-same";
+        var p = r.t === "add" ? "+ " : r.t === "del" ? "- " : "  ";
+        return '<div class="' + cls + '">' + p + escapeHtml(r.v) + "</div>";
+      }).join("");
+    } catch (e) {
+      status.className = "cs-re-status err";
+      status.textContent = e.message || "Diff failed";
+      out.textContent = e.message || "Diff failed";
+    }
+  }
+
+  document.getElementById("diff-run").addEventListener("click", run);
+  aEl.addEventListener("input", function () {
+    if (aEl.value || bEl.value) run();
+  });
+  bEl.addEventListener("input", function () {
+    if (aEl.value || bEl.value) run();
+  });
+  document.getElementById("diff-swap").addEventListener("click", function () {
+    var t = aEl.value;
+    aEl.value = bEl.value;
+    bEl.value = t;
+    run();
+  });
+  document.getElementById("diff-clear").addEventListener("click", function () {
+    aEl.value = "";
+    bEl.value = "";
+    out.textContent = "Paste text on both sides to compare.";
+    status.className = "cs-re-status";
+    status.textContent = "Paste text on both sides, then compare.";
+  });
+  document.getElementById("diff-copy").addEventListener("click", function () {
+    var t = out.innerText || out.textContent || "";
+    if (!t || t.indexOf("Paste text") === 0) {
+      if (window.CyberToast && CyberToast.error) CyberToast.error("Nothing to copy");
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(t).then(function () {
+        if (window.CyberToast) CyberToast.success("Copied");
+      });
+    }
+  });
+})();
+</script>
+{% endblock %}

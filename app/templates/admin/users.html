@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block header %}Admin · Users{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">User management</h3>
+      <p class="admin-page-sub">{{ total }} account{{ 's' if total != 1 else '' }}</p>
+    </div>
+    <form method="GET" class="admin-search">
+      <input type="search" name="q" class="form-control admin-search-input" placeholder="Search users…" value="{{ search_query or '' }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="dir" value="{{ direction }}">
+      <button type="submit" class="btn-primary admin-search-btn">Search</button>
+      {% if search_query %}<a href="{{ url_for('admin.users') }}" class="admin-search-clear">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  <section class="admin-panel">
+    <div class="admin-table-wrap">
+      <table class="admin-table admin-table-users">
+        <thead>
+          <tr>
+            {% macro sort_th(key, label) -%}
+            {% set next_dir = 'asc' if sort != key or direction == 'desc' else 'desc' %}
+            <th>
+              <a class="admin-sort-link" href="{{ url_for('admin.users', q=search_query, sort=key, dir=next_dir) }}">
+                {{ label }}{% if sort == key %} {{ '↑' if direction == 'asc' else '↓' }}{% endif %}
+              </a>
+            </th>
+            {%- endmacro %}
+            {{ sort_th('id', 'ID') }}
+            {{ sort_th('username', 'Username') }}
+            {{ sort_th('email', 'Email') }}
+            {{ sort_th('verified', 'Verified') }}
+            <th>Admin</th>
+            <th>Status</th>
+            {{ sort_th('joined', 'Joined') }}
+            <th style="text-align:center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td class="admin-mono">{{ user.id }}</td>
+            <td><a href="{{ url_for('admin.user_detail', user_id=user.id) }}"><strong>{{ user.username }}</strong></a></td>
+            <td class="admin-email">{{ user.email }}</td>
+            <td>
+              {% if user.is_verified %}<span class="admin-pill admin-pill-ok">Yes</span>
+              {% else %}<span class="admin-pill admin-pill-bad">No</span>{% endif %}
+            </td>
+            <td>{% if user.is_admin %}<span class="admin-pill admin-pill-admin">Yes</span>{% else %}<span class="admin-muted">No</span>{% endif %}</td>
+            <td>
+              {% if user.is_disabled %}<span class="admin-pill admin-pill-bad">Disabled</span>
+              {% else %}<span class="admin-pill admin-pill-ok">Active</span>{% endif %}
+            </td>
+            <td class="admin-muted">{{ user.created_at | string | format_datetime if user.created_at else '—' }}</td>
+            <td class="admin-actions-cell">
+              <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="admin-icon-btn" title="View" style="color:var(--accent);text-decoration:none"><i class="fas fa-eye"></i></a>
+              {% if user.id != current_user.id %}
+              <form action="{{ url_for('admin.delete_user', user_id=user.id) }}" method="POST" style="display:inline" onsubmit="return confirm('Delete {{ user.username }} permanently?');">
+                <button type="submit" class="admin-delete-btn" title="Delete"><i class="fas fa-trash"></i></button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="admin-empty">No users found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="admin-pager">
+      <span>Page {{ page }} / {{ pages }}</span>
+      <span>
+        <a class="{{ 'is-disabled' if page <= 1 else '' }}" href="{{ url_for('admin.users', q=search_query, sort=sort, dir=direction, page=page-1) }}">← Prev</a>
+        <a class="{{ 'is-disabled' if page >= pages else '' }}" href="{{ url_for('admin.users', q=search_query, sort=sort, dir=direction, page=page+1) }}">Next →</a>
+      </span>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

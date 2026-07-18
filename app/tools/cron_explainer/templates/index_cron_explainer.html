@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block header %}Cron Explainer{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width:720px">
+  <div class="nt-hero" style="text-align:center;margin-bottom:1.25rem">
+    <div style="font-size:2.6rem;color:var(--accent)"><i class="fas fa-clock"></i></div>
+    <h2 style="margin:0">Cron Explainer</h2>
+    <p style="color:var(--text-muted);margin:.4rem 0 0">Paste a 5-field cron expression and get a plain-English summary (client-side).</p>
+  </div>
+  <div class="form-group">
+    <label for="cron-in">Cron expression</label>
+    <input type="text" id="cron-in" class="form-control" value="*/15 9-17 * * 1-5" spellcheck="false" style="font-family:ui-monospace,monospace">
+    <p style="font-size:.75rem;color:var(--text-muted);margin:.35rem 0 0">Fields: minute hour day-of-month month day-of-week</p>
+  </div>
+  <div class="operation-selector nt-seg" id="presets">
+    <button type="button" class="op-btn" data-c="0 0 * * *">Daily midnight</button>
+    <button type="button" class="op-btn" data-c="0 */6 * * *">Every 6h</button>
+    <button type="button" class="op-btn" data-c="*/15 * * * *">Every 15m</button>
+    <button type="button" class="op-btn" data-c="0 9 * * 1-5">Weekdays 9am</button>
+  </div>
+  <div id="result-area" class="nt-result" style="margin-top:1rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-body)">
+    <h4 style="margin:0 0 .5rem">Summary</h4>
+    <p id="cron-out" style="margin:0;line-height:1.55;color:var(--text-main)"></p>
+    <pre id="cron-fields" style="margin:.75rem 0 0;font-size:.8rem;white-space:pre-wrap;color:var(--text-muted)"></pre>
+  </div>
+  <div id="err" class="alert error" style="display:none;margin-top:1rem"></div>
+</div>
+<script>
+(function(){
+  var NAMES={dow:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],mon:["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
+  function describeField(val,type){
+    if(val==="*") return type==="min"?"every minute":type==="hour"?"every hour":type==="dom"?"every day of month":type==="mon"?"every month":"every day of week";
+    if(val.indexOf("*/")===0) return "every "+val.slice(2)+(type==="min"?" minutes":type==="hour"?" hours":" units");
+    if(val.indexOf("-")>=0) return "from "+val.replace("-"," to ");
+    if(val.indexOf(",")>=0) return "at "+val.split(",").join(", ");
+    return "at "+val;
+  }
+  function explain(expr){
+    var parts=expr.trim().split(/\s+/);
+    if(parts.length!==5) throw new Error("Need exactly 5 fields (minute hour dom month dow).");
+    var labels=["Minute","Hour","Day of month","Month","Day of week"];
+    var types=["min","hour","dom","mon","dow"];
+    var lines=[];
+    for(var i=0;i<5;i++) lines.push(labels[i]+": "+parts[i]+" → "+describeField(parts[i],types[i]));
+    var human="Runs "+describeField(parts[0],"min")+", "+describeField(parts[1],"hour")+", "+describeField(parts[2],"dom")+", "+describeField(parts[3],"mon")+", "+describeField(parts[4],"dow")+".";
+    return {human:human,lines:lines.join("\n")};
+  }
+  function run(){
+    var err=document.getElementById("err");
+    err.style.display="none";
+    try{
+      var r=explain(document.getElementById("cron-in").value);
+      document.getElementById("cron-out").textContent=r.human;
+      document.getElementById("cron-fields").textContent=r.lines;
+    }catch(e){
+      err.textContent=e.message;err.style.display="block";
+      document.getElementById("cron-out").textContent="";
+      document.getElementById("cron-fields").textContent="";
+    }
+  }
+  document.getElementById("cron-in").addEventListener("input",run);
+  document.getElementById("presets").addEventListener("click",function(e){
+    var b=e.target.closest(".op-btn");if(!b)return;
+    document.getElementById("cron-in").value=b.getAttribute("data-c");
+    document.querySelectorAll("#presets .op-btn").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    run();
+  });
+  run();
+})();
+</script>
+{% endblock %}

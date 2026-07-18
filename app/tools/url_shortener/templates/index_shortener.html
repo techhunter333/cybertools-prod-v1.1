@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block header %}URL Shortener{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width: 640px;">
+  <div class="nt-hero" style="text-align:center;margin-bottom:1.5rem;">
+    <div style="font-size:2.75rem;color:var(--accent);margin-bottom:0.4rem;"><i class="fas fa-link"></i></div>
+    <h2 style="margin:0;color:var(--text-main);">URL Shortener</h2>
+    <p style="color:var(--text-muted);margin:0.4rem 0 0;">Create short, shareable links stored on this app.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="long-url-input">Long URL</label>
+    <input type="url" id="long-url-input" class="form-control" placeholder="https://www.example.com/very/long/path" autocomplete="off" spellcheck="false">
+  </div>
+
+  <div class="nt-actions su-actions">
+    <button type="button" id="shorten-btn" class="btn-primary nt-btn su-shorten-btn">
+      <i class="fas fa-link" aria-hidden="true"></i>
+      <span id="shorten-btn-label">Shorten</span>
+    </button>
+  </div>
+
+  <div id="result-area" class="nt-result su-result" style="display:none;">
+    <div class="su-result-head">
+      <h4>Your short URL</h4>
+      <button type="button" id="copy-btn" class="btn-secondary su-copy-btn">
+        <i class="fas fa-copy"></i> Copy
+      </button>
+    </div>
+    <input type="text" id="short-url-output" class="form-control su-mono" readonly>
+  </div>
+
+  <div id="error-message" class="alert error" style="display:none;margin-top:1rem;" role="alert"></div>
+</div>
+
+<style>
+/* Shorten CTA — always high contrast on both themes */
+.su-actions { margin: 0.75rem 0 0.5rem; }
+.tool-wrapper #shorten-btn.su-shorten-btn,
+#shorten-btn.su-shorten-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0.9rem 1.15rem !important;
+  border-radius: 12px !important;
+  font-weight: 650 !important;
+  font-size: 0.95rem !important;
+  line-height: 1.2 !important;
+  opacity: 1 !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12) !important;
+  cursor: pointer;
+  /* Light default: solid black + white text */
+  background: #0a0a0a !important;
+  border: 1px solid #0a0a0a !important;
+  color: #ffffff !important;
+}
+.tool-wrapper #shorten-btn.su-shorten-btn i,
+.tool-wrapper #shorten-btn.su-shorten-btn span,
+#shorten-btn.su-shorten-btn i,
+#shorten-btn.su-shorten-btn span {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+.tool-wrapper #shorten-btn.su-shorten-btn:hover:not(:disabled),
+#shorten-btn.su-shorten-btn:hover:not(:disabled) {
+  background: #27272a !important;
+  border-color: #27272a !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+/* Dark theme: solid white + black text (must beat black default) */
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn,
+html[data-theme="dark"] #shorten-btn.su-shorten-btn,
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:not(:disabled),
+html[data-theme="dark"] body .tool-wrapper button#shorten-btn {
+  background: #ffffff !important;
+  border: 1px solid #ffffff !important;
+  color: #0a0a0a !important;
+  opacity: 1 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.45) !important;
+}
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn i,
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn span,
+html[data-theme="dark"] #shorten-btn.su-shorten-btn i,
+html[data-theme="dark"] #shorten-btn.su-shorten-btn span,
+html[data-theme="dark"] body .tool-wrapper button#shorten-btn i,
+html[data-theme="dark"] body .tool-wrapper button#shorten-btn span {
+  color: #0a0a0a !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:hover:not(:disabled),
+html[data-theme="dark"] #shorten-btn.su-shorten-btn:hover:not(:disabled) {
+  background: #e5e5e5 !important;
+  border-color: #e5e5e5 !important;
+  color: #0a0a0a !important;
+}
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:hover:not(:disabled) i,
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:hover:not(:disabled) span {
+  color: #0a0a0a !important;
+}
+
+/* Disabled states */
+.tool-wrapper #shorten-btn.su-shorten-btn:disabled,
+#shorten-btn.su-shorten-btn:disabled {
+  background: #e4e4e7 !important;
+  border-color: #d4d4d8 !important;
+  color: #52525b !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.tool-wrapper #shorten-btn.su-shorten-btn:disabled i,
+.tool-wrapper #shorten-btn.su-shorten-btn:disabled span {
+  color: #52525b !important;
+}
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:disabled,
+html[data-theme="dark"] #shorten-btn.su-shorten-btn:disabled {
+  background: #262626 !important;
+  border-color: #525252 !important;
+  color: #d4d4d4 !important;
+}
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:disabled i,
+html[data-theme="dark"] .tool-wrapper #shorten-btn.su-shorten-btn:disabled span {
+  color: #d4d4d4 !important;
+}
+
+.su-result {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-body);
+}
+.su-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+  flex-wrap: wrap;
+}
+.su-result-head h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+.su-copy-btn {
+  width: auto !important;
+  min-width: 6.5rem;
+  padding: 0.5rem 0.85rem !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.4rem;
+}
+.su-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 0.9rem !important;
+}
+@media (max-width: 560px) {
+  .su-result-head { flex-direction: column; align-items: stretch; }
+  .su-copy-btn { width: 100% !important; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var shortenBtn = document.getElementById("shorten-btn");
+  var shortenLabel = document.getElementById("shorten-btn-label");
+  var longUrlInput = document.getElementById("long-url-input");
+  var resultArea = document.getElementById("result-area");
+  var shortUrlOutput = document.getElementById("short-url-output");
+  var copyBtn = document.getElementById("copy-btn");
+  var errorDiv = document.getElementById("error-message");
+
+  function showError(msg) {
+    errorDiv.textContent = msg || "";
+    errorDiv.style.display = msg ? "block" : "none";
+  }
+
+  function toast(msg, type) {
+    if (window.CyberToast) {
+      if (type === "error" && CyberToast.error) return CyberToast.error(msg);
+      if (CyberToast.success) return CyberToast.success(msg);
+    }
+  }
+
+  async function shorten() {
+    var longUrl = longUrlInput.value.trim();
+    if (!longUrl) {
+      showError("Enter a URL to shorten.");
+      return;
+    }
+    showError("");
+    resultArea.style.display = "none";
+    shortenBtn.disabled = true;
+    shortenLabel.textContent = "Shortening…";
+
+    try {
+      var response = await fetch("{{ url_for('url_shortener.shorten_url') }}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ long_url: longUrl }),
+      });
+
+      var ct = (response.headers.get("content-type") || "").toLowerCase();
+      var data = null;
+
+      if (ct.indexOf("application/json") !== -1) {
+        data = await response.json();
+      } else {
+        // Server returned HTML (login page, 500 HTML, etc.)
+        var text = await response.text();
+        if (response.status === 401 || response.status === 302 || /log\s*in/i.test(text.slice(0, 500))) {
+          throw new Error("Session expired — please log in again.");
+        }
+        throw new Error("Server error (" + response.status + "). Could not shorten URL.");
+      }
+
+      if (!response.ok) {
+        throw new Error((data && data.error) || "Failed to shorten URL.");
+      }
+      if (!data.short_url) {
+        throw new Error("Invalid response from server.");
+      }
+
+      shortUrlOutput.value = data.short_url;
+      resultArea.style.display = "block";
+      toast("Short link ready", "success");
+    } catch (err) {
+      showError(err.message || "Something went wrong.");
+      toast(err.message || "Failed", "error");
+    } finally {
+      shortenBtn.disabled = false;
+      shortenLabel.textContent = "Shorten";
+    }
+  }
+
+  shortenBtn.addEventListener("click", shorten);
+  longUrlInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      shorten();
+    }
+  });
+
+  copyBtn.addEventListener("click", function () {
+    var v = shortUrlOutput.value;
+    if (!v) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(v).then(function () {
+        toast("Copied", "success");
+      });
+    } else {
+      shortUrlOutput.select();
+      document.execCommand("copy");
+      toast("Copied", "success");
+    }
+  });
+});
+</script>
+{% endblock %}

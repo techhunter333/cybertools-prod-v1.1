@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Terms of Service{% endblock %}
+{% block header %}Terms of Service{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper doc-wrapper">
+    <div class="doc-header">
+        <div class="doc-hero-icon" aria-hidden="true"><i class="fas fa-file-contract"></i></div>
+        <h1>Terms of Service</h1>
+        <p class="doc-meta"><strong>Effective date:</strong> January 1, 2026 · <strong>Version:</strong> 3.0</p>
+        <p class="doc-lead">The rules for using CyberSuite—accounts, acceptable use, dual-use tools, and liability limits.</p>
+    </div>
+
+    <nav class="toc" aria-label="Terms sections">
+        <strong>Contents</strong>
+        <a href="#agreement">Agreement</a>
+        <a href="#eligibility">Eligibility</a>
+        <a href="#accounts">Accounts</a>
+        <a href="#aup">Acceptable use</a>
+        <a href="#tools">Tool-specific rules</a>
+        <a href="#ip">Intellectual property</a>
+        <a href="#ugc">Your content</a>
+        <a href="#third">Third parties</a>
+        <a href="#disclaimers">Disclaimers</a>
+        <a href="#liability">Liability</a>
+        <a href="#termination">Termination</a>
+        <a href="#law">Governing law</a>
+        <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="legal-text">
+        <p id="agreement">
+            These Terms of Service (“Terms”) govern access to and use of the CyberSuite website, applications, and tools
+            (the “Service”) operated by Jaimin Rana / CyberSuite (“we”, “us”, “our”). By creating an account or using the Service,
+            you agree to these Terms and our <a href="{{ url_for('main.privacy_policy') }}">Privacy Policy</a>.
+            If you do not agree, do not use the Service.
+        </p>
+
+        <h3 id="eligibility">1. Eligibility</h3>
+        <p>
+            You must be legally able to form a binding contract in your jurisdiction and meet any minimum age required by law
+            (and not be a child under 13, or higher age where required). If you use CyberSuite on behalf of an organization,
+            you represent that you have authority to bind that organization.
+        </p>
+
+        <h3 id="accounts">2. Accounts &amp; security</h3>
+        <ul>
+            <li>Provide accurate registration information and keep it updated.</li>
+            <li>Keep credentials confidential. You are responsible for activity under your account.</li>
+            <li>Notify us promptly of suspected unauthorized access.</li>
+            <li>We may suspend accounts that appear compromised, abusive, or in violation of these Terms.</li>
+            <li>Sessions may end according to product security policy (including midnight IST session boundaries shown in the UI).</li>
+        </ul>
+
+        <h3 id="aup">3. Acceptable use policy</h3>
+        <p>CyberSuite includes dual-use security utilities intended for <strong>defense, education, research, and authorized testing</strong>. You agree you will <strong>not</strong>:</p>
+        <ul>
+            <li>Use scanning, exploitation helpers, or recon tools against systems you do not own or lack written authorization to test.</li>
+            <li>Upload or distribute malware, ransomware, exploit kits, or illegal content via Pastebin, File Share, or any tool.</li>
+            <li>Attempt to break, probe, overload, or reverse engineer the CyberSuite service or other users’ accounts beyond good-faith security research coordinated with us.</li>
+            <li>Harass, stalk, defraud, or harm individuals or organizations.</li>
+            <li>Bypass rate limits, authentication, or access controls.</li>
+            <li>Use automated bots that degrade service quality without permission.</li>
+            <li>Misrepresent identity or affiliation when contacting us or other users.</li>
+        </ul>
+        <div class="legal-callout warn">
+            <strong>Warning:</strong> Unauthorized access to computer systems may be a criminal offense under applicable laws
+            (including laws such as the Information Technology Act in India and similar statutes elsewhere).
+            We may cooperate with lawful investigations and disclose account/log data we hold when legally required.
+        </div>
+
+        <h3 id="tools">4. Tool-specific expectations</h3>
+        <h4>4.1 Client-side cryptography tools</h4>
+        <p>
+            Tools such as CryptoGuard, file encryption, steganography encryption, hashing, encoding, JWT inspection,
+            password generation/strength, vault, and HMAC signing are provided for legitimate security and productivity use.
+            You are solely responsible for key management. <strong>Lost passphrases or share links may mean permanent data loss</strong>;
+            we cannot decrypt data we never received keys for.
+        </p>
+        <h4>4.2 Educational offensive demos</h4>
+        <p>
+            Hash Cracker (dictionary demo) and Basic SQLi Tester are for learning and authorized testing only.
+            Do not use them to attack third-party systems. Results are not a complete penetration test.
+        </p>
+        <h4>4.3 Network &amp; intelligence tools</h4>
+        <p>
+            Threat Lookup, WHOIS, Redirect Tracer, and similar tools may generate network requests.
+            You are responsible for ensuring your queries are lawful and authorized. Third-party intel accuracy is not guaranteed.
+        </p>
+        <h4>4.4 Sharing tools</h4>
+        <p>
+            Pastebin and File Share must not be used for illegal content. We may remove content that violates law or these Terms
+            when we are technically able to identify and act on it.
+        </p>
+
+        <h3 id="ip">5. Intellectual property</h3>
+        <p>
+            The Service, branding, UI, documentation, and original code/content (excluding user-provided content) are owned by
+            CyberSuite / its licensors and protected by intellectual property laws. You receive a limited, revocable,
+            non-exclusive license to use the Service for lawful purposes under these Terms—not ownership of the platform.
+        </p>
+
+        <h3 id="ugc">6. Your content &amp; feedback</h3>
+        <ul>
+            <li>You retain rights to content you submit (e.g. contact messages, shared files you upload).</li>
+            <li>You grant us a limited license to host and process that content solely to operate the features you use.</li>
+            <li>You represent you have rights to the content you upload and that it does not violate law or third-party rights.</li>
+            <li>Feedback you send may be used to improve the Service without obligation to you.</li>
+        </ul>
+
+        <h3 id="third">7. Third-party services</h3>
+        <p>
+            The Service may integrate third parties (Google OAuth, threat intel APIs, email providers, hosting).
+            Their terms and privacy policies apply to their processing. We are not responsible for third-party outages,
+            inaccurate intel reports, or changes to third-party APIs/keys.
+        </p>
+
+        <h3 id="disclaimers">8. Disclaimers</h3>
+        <p>
+            THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS, IMPLIED,
+            OR STATUTORY, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE MAXIMUM
+            EXTENT PERMITTED BY LAW.
+        </p>
+        <ul>
+            <li>We do not warrant uninterrupted or error-free operation.</li>
+            <li>We do not warrant that algorithms will resist all future attacks (including quantum-era threats).</li>
+            <li>Educational tools may simplify real-world attack/defense scenarios.</li>
+            <li>You assume risk for decisions made using tool outputs.</li>
+        </ul>
+
+        <h3 id="liability">9. Limitation of liability</h3>
+        <p>
+            TO THE MAXIMUM EXTENT PERMITTED BY LAW, CYBERSUITE AND ITS OPERATORS SHALL NOT BE LIABLE FOR INDIRECT,
+            INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, DATA, GOODWILL,
+            OR BUSINESS OPPORTUNITY, ARISING FROM YOUR USE OF OR INABILITY TO USE THE SERVICE—EVEN IF ADVISED OF THE POSSIBILITY.
+        </p>
+        <p>
+            Our aggregate liability for claims relating to the Service shall not exceed the greater of (a) amounts you paid
+            us for the Service in the 12 months before the claim (if any) or (b) USD $50, to the extent such cap is enforceable.
+            Some jurisdictions do not allow certain limitations; in those cases our liability is limited to the fullest extent permitted.
+        </p>
+
+        <h3 id="indemnity">10. Indemnification</h3>
+        <p>
+            You agree to defend and indemnify us against claims, damages, losses, and expenses (including reasonable legal fees)
+            arising from your misuse of the Service, your content, or your violation of these Terms or applicable law.
+        </p>
+
+        <h3 id="termination">11. Suspension &amp; termination</h3>
+        <p>
+            We may suspend or terminate access immediately for violations, legal risk, or operational necessity.
+            You may stop using the Service at any time. Provisions that by nature should survive (IP, disclaimers, liability limits, indemnity) survive termination.
+        </p>
+
+        <h3 id="law">12. Governing law &amp; disputes</h3>
+        <p>
+            These Terms are governed by the laws of India, without regard to conflict-of-law rules.
+            Courts in India shall have exclusive jurisdiction, subject to any non-waivable consumer protections in your home jurisdiction.
+        </p>
+
+        <h3 id="changes">13. Changes to Terms</h3>
+        <p>
+            We may update these Terms by posting a new version with an updated effective date.
+            Material changes may be highlighted in-product when practical. Continued use after the effective date constitutes acceptance where allowed by law.
+        </p>
+
+        <h3 id="misc">14. Miscellaneous</h3>
+        <ul>
+            <li>If any provision is unenforceable, the remainder stays in effect.</li>
+            <li>Failure to enforce a provision is not a waiver.</li>
+            <li>These Terms are the entire agreement regarding the Service and supersede prior conflicting terms for the same subject.</li>
+            <li>You may not assign these Terms without our consent; we may assign in connection with a merger or asset transfer.</li>
+        </ul>
+
+        <h3 id="contact">15. Contact</h3>
+        <div class="contact-box">
+            <strong>Legal:</strong> legal@cybersuite.io<br>
+            <strong>Support:</strong> support@cybersuite.in<br>
+            <strong>Contact form:</strong> <a href="{{ url_for('main.contact') }}">/contact</a><br>
+            <strong>Operator:</strong> Jaimin Rana / CyberSuite, Gujarat, India
+        </div>
+    </div>
+</div>
+
+{% include "partials/doc_styles.html" %}
+{% endblock %}

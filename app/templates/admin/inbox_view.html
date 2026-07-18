@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block header %}Admin · Message{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Message from {{ msg.name or 'Anonymous' }}</h3>
+      <p class="admin-page-sub">{{ msg.email }} · {{ msg.created_at | string | format_datetime if msg.created_at else '' }}</p>
+    </div>
+    <a href="{{ url_for('admin.inbox') }}" class="admin-muted">← Inbox</a>
+  </div>
+
+  <section class="admin-panel">
+    <div class="admin-panel-body">
+      <dl class="admin-kv">
+        <dt>Name</dt><dd>{{ msg.name or '—' }}</dd>
+        <dt>Email</dt><dd><a href="mailto:{{ msg.email }}">{{ msg.email }}</a></dd>
+        <dt>Received</dt><dd>{{ msg.created_at | string | format_datetime if msg.created_at else '—' }}</dd>
+      </dl>
+      <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
+      <p class="admin-msg-body">{{ msg.message }}</p>
+      <div class="admin-action-row">
+        {% if msg.is_read %}
+        <form method="POST" action="{{ url_for('admin.inbox_mark_unread', msg_id=msg.id) }}">
+          <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark unread</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('admin.inbox_mark_read', msg_id=msg.id) }}">
+          <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark read</button>
+        </form>
+        {% endif %}
+        <a class="btn-primary admin-btn" href="mailto:{{ msg.email }}?subject=Re:%20CyberSuite%20contact">Reply by email</a>
+        <form method="POST" action="{{ url_for('admin.inbox_delete', msg_id=msg.id) }}" onsubmit="return confirm('Delete?');">
+          <button type="submit" class="btn-primary admin-btn admin-btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

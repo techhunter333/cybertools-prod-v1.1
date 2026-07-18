@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block header %}Classical Cipher Utility{% endblock %}
+{% block content %}
+
+    <div class="tool-wrapper" style="max-width: 700px;">
+
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 3rem; color: var(--accent); margin-bottom: 10px;"><i class="fas fa-scroll"></i></div>
+            <h2>Classical Ciphers</h2>
+            <p style="color: var(--text-muted);">Explore Caesar and Substitution Ciphers</p>
+        </div>
+
+        <div id="cipher-controls">
+            <!-- Input Text -->
+            <div class="form-group">
+                <label for="input-text">Input Text</label>
+                <textarea id="input-text" class="form-control" rows="5" placeholder="Enter text..."></textarea>
+            </div>
+
+            <!-- Controls Grid -->
+            <div class="cipher-controls-grid">
+                <div class="form-group">
+                    <label for="cipher-type">Cipher Type</label>
+                    <select id="cipher-type" class="form-control styled-select">
+                        <option value="caesar">Caesar Cipher</option>
+                        <option value="substitution">Substitution Cipher</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="operation-type">Operation</label>
+                    <select id="operation-type" class="form-control styled-select">
+                        <option value="encrypt">Encrypt</option>
+                        <option value="decrypt">Decrypt</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Caesar Key Options -->
+            <div id="caesar-options" class="form-group cipher-options-group">
+                <label for="caesar-shift">Shift Key (0-25)</label>
+                <input type="number" id="caesar-shift" class="form-control" value="3" min="0" max="25">
+            </div>
+
+            <!-- Substitution Key Options -->
+            <div id="substitution-options" class="form-group cipher-options-group" style="display: none;">
+                <label for="substitution-key">Substitution Key</label>
+                <input type="text" id="substitution-key" class="form-control" placeholder="26 unique uppercase letters" maxlength="26">
+                <button type="button" id="generate-random-sub-key" class="btn-secondary" style="margin-top: 12px;">
+                    <i class="fas fa-random"></i> Random Key
+                </button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="cipher-actions">
+                <button type="button" id="process-btn" class="btn-primary" style="flex: 1;">
+                    <i class="fas fa-cogs"></i> Process Text
+                </button>
+                <button type="button" id="swap-btn" class="btn-secondary">
+                    <i class="fas fa-exchange-alt"></i> Swap
+                </button>
+            </div>
+
+            <!-- Output Area -->
+            <div class="form-group">
+                <label for="output-text">Output Text</label>
+                <div class="cipher-output-wrap">
+                    <textarea id="output-text" class="form-control" rows="5" readonly></textarea>
+                    <button type="button" id="copy-output-btn" class="copy-btn">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="error-message" class="alert error is-hidden" hidden style="display: none;"></div>
+        </div>
+    </div>
+
+    <style>
+        .cipher-controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+        .cipher-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin: 1.5rem 0 1.25rem;
+            flex-wrap: wrap;
+        }
+        .cipher-actions .btn-primary,
+        .cipher-actions .btn-secondary {
+            padding: 0.85rem 1.1rem !important;
+            border-radius: 12px !important;
+            font-weight: 600 !important;
+        }
+        .cipher-output-wrap {
+            position: relative;
+        }
+        .styled-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23737373' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px !important;
+        }
+        html[data-theme="dark"] .styled-select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a3a3a3' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4z'/%3E%3C/svg%3E");
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--canvas-elevated, var(--bg-card));
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .copy-btn:hover {
+            background: var(--ink);
+            color: var(--on-primary, #fff);
+            border-color: var(--ink);
+        }
+        @media (max-width: 560px) {
+            .cipher-controls-grid { grid-template-columns: 1fr; }
+            .cipher-actions .btn-secondary { flex: 1; }
+        }
+    </style>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('cipher_tool.static', filename='script.js') }}"></script>
+{% endblock %}

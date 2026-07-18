@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block header %}Admin · Banner{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Site announcement banner</h3>
+      <p class="admin-page-sub">Shown to all signed-in users at the top of the main content area</p>
+    </div>
+  </div>
+
+  <section class="admin-panel admin-banner-panel">
+    <div class="admin-panel-body">
+      <form method="POST" class="admin-banner-form">
+        <div class="form-group">
+          <label for="message">Message</label>
+          <textarea id="message" name="message" class="form-control" rows="3" maxlength="500" placeholder="e.g. Maintenance Sunday 02:00 UTC">{{ ann.message if ann else '' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="level">Level</label>
+          <select id="level" name="level" class="form-control">
+            <option value="info" {% if ann and ann.level == 'info' %}selected{% endif %}>Info</option>
+            <option value="warn" {% if ann and ann.level == 'warn' %}selected{% endif %}>Warning</option>
+            <option value="danger" {% if ann and ann.level == 'danger' %}selected{% endif %}>Danger</option>
+          </select>
+        </div>
+
+        {# Text + switch in separate columns — no overlay #}
+        <div class="admin-switch-field">
+          <div class="admin-switch-copy">
+            <span class="admin-switch-title" id="is_active_label">Show banner to users</span>
+            <span class="admin-switch-hint">When off, the message is saved but not displayed</span>
+          </div>
+          <label class="admin-switch" for="is_active" aria-labelledby="is_active_label">
+            <input type="checkbox" id="is_active" name="is_active" value="on" {% if ann and ann.is_active %}checked{% endif %}>
+            <span class="admin-switch-ui" aria-hidden="true">
+              <span class="admin-switch-thumb"></span>
+            </span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary admin-btn admin-banner-save">Save announcement</button>
+      </form>
+      {% if ann and ann.is_active and ann.message %}
+      <div class="admin-banner-preview">
+        <p class="admin-muted admin-banner-preview-label">Preview</p>
+        <div class="cs-site-banner {{ ann.level or 'info' }}">
+          <i class="fas fa-bullhorn" aria-hidden="true"></i>
+          <div>{{ ann.message }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block header %}Admin · Newsletter{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Newsletter subscribers</h3>
+      <p class="admin-page-sub">{{ subs|length }} email{{ 's' if subs|length != 1 else '' }}</p>
+    </div>
+    <div class="admin-toolbar">
+      <a href="{{ url_for('admin.newsletter_export') }}" class="btn-primary admin-btn">
+        <i class="fas fa-download"></i> Export CSV
+      </a>
+      <button type="button" class="btn-primary admin-btn admin-btn-secondary" id="copyAllBtn">
+        <i class="fas fa-copy"></i> Copy all emails
+      </button>
+    </div>
+  </div>
+
+  <section class="admin-panel">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Email</th><th>Subscribed</th><th></th></tr></thead>
+        <tbody>
+          {% for s in subs %}
+          <tr>
+            <td class="admin-email">{{ s.email }}</td>
+            <td class="admin-muted">{{ s.subscribed_at | string | format_datetime if s.subscribed_at else '—' }}</td>
+            <td class="admin-actions-cell">
+              <form method="POST" action="{{ url_for('admin.newsletter_delete', sub_id=s.id) }}" onsubmit="return confirm('Remove {{ s.email }}?');">
+                <button type="submit" class="admin-delete-btn" title="Remove"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="admin-empty">No subscribers yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>
+document.getElementById('copyAllBtn')?.addEventListener('click', () => {
+  const emails = [{% for s in subs %}"{{ s.email }}"{% if not loop.last %},{% endif %}{% endfor %}];
+  const text = emails.join(', ');
+  if (!text) return alert('No emails');
+  navigator.clipboard.writeText(text).then(() => {
+    if (window.CyberToast) CyberToast.success('Copied ' + emails.length + ' emails');
+    else alert('Copied');
+  });
+});
+</script>
+{% endblock %}

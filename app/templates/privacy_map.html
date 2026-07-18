@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block header %}Privacy map{% endblock %}
+{% block content %}
+<div class="tool-wrapper doc-wrapper" style="max-width:960px">
+  <div class="doc-header">
+    <div class="doc-hero-icon" aria-hidden="true"><i class="fas fa-table"></i></div>
+    <h1>Privacy map</h1>
+    <p class="doc-lead">What each tool may send off-device. Same categories as the per-tool badges.</p>
+  </div>
+  <div class="pm-legend">
+    <span class="cs-pill local">None leave</span> Browser only
+    <span class="cs-pill domain">App domain</span> Our server (often ciphertext)
+    <span class="cs-pill external">External</span> Third-party / target network
+  </div>
+  <div class="pm-table-wrap">
+    <table class="pm-table" id="pm-table">
+      <thead><tr><th>Tool</th><th>Category</th><th>What leaves this device</th><th></th></tr></thead>
+      <tbody id="pm-body"><tr><td colspan="4">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pm-actions cs-check-actions">
+    <a class="btn-secondary cs-check-btn pm-action-btn" href="{{ url_for('main.security_checklist') }}">
+      <i class="fas fa-clipboard-check" aria-hidden="true"></i> Security checklist
+    </a>
+    <a class="btn-primary cs-check-btn pm-action-btn" href="{{ url_for('main.security') }}">
+      <i class="fas fa-shield-halved" aria-hidden="true"></i> Security &amp; Trust
+    </a>
+  </div>
+</div>
+<style>
+.pm-legend{display:flex;flex-wrap:wrap;gap:.65rem 1rem;align-items:center;margin:0 0 1rem;font-size:.85rem;color:var(--text-muted)}
+.cs-pill{display:inline-block;padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:650;margin-right:.25rem}
+.cs-pill.local{background:rgba(34,197,94,.15);color:#16a34a}
+.cs-pill.domain{background:rgba(59,130,246,.15);color:#2563eb}
+.cs-pill.external{background:rgba(245,158,11,.18);color:#d97706}
+.pm-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px}
+.pm-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.pm-table th,.pm-table td{padding:.65rem .75rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+.pm-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:var(--canvas-soft)}
+.pm-table a{font-weight:600;text-decoration:none;color:var(--ink)}
+.pm-table a:hover{text-decoration:underline}
+/* Footer actions — match security_checklist so anchors render as real buttons
+   (global .btn-primary { width:100% } and thin secondary anchors broke this) */
+.pm-actions.cs-check-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:0.75rem;
+  margin-top:1.5rem;
+}
+.pm-actions .pm-action-btn,
+.pm-actions a.btn-secondary.cs-check-btn,
+.pm-actions a.btn-primary.cs-check-btn{
+  display:inline-flex !important;
+  align-items:center;
+  justify-content:center;
+  gap:0.45rem;
+  width:auto !important;
+  min-width:11rem;
+  max-width:100%;
+  margin:0 !important;
+  padding:0.7rem 1.15rem !important;
+  border-radius:12px !important;
+  font-weight:600 !important;
+  font-size:0.875rem !important;
+  text-decoration:none !important;
+  box-sizing:border-box;
+  cursor:pointer;
+  line-height:1.2;
+  pointer-events:auto !important;
+  position:relative;
+  z-index:2;
+}
+.pm-actions a.btn-secondary.cs-check-btn{
+  background:var(--canvas-elevated, var(--bg-card)) !important;
+  color:var(--ink, var(--text-main)) !important;
+  border:1px solid var(--hairline, var(--border)) !important;
+  box-shadow:var(--shadow-sm, 0 1px 2px rgba(0,0,0,.06)) !important;
+}
+.pm-actions a.btn-secondary.cs-check-btn:hover{
+  background:var(--canvas-soft, var(--bg-body)) !important;
+  color:var(--ink, var(--text-main)) !important;
+  text-decoration:none !important;
+}
+.pm-actions a.btn-primary.cs-check-btn{
+  background:var(--ink, #0a0a0a) !important;
+  color:var(--on-primary, #fafafa) !important;
+  border:1px solid var(--ink, #0a0a0a) !important;
+}
+html[data-theme="dark"] .pm-actions a.btn-primary.cs-check-btn{
+  background:#ffffff !important;
+  color:#0a0a0a !important;
+  border-color:#ffffff !important;
+}
+html[data-theme="dark"] .pm-actions a.btn-secondary.cs-check-btn{
+  background:#262626 !important;
+  color:#fafafa !important;
+  border:1.5px solid #525252 !important;
+}
+html[data-theme="dark"] .pm-actions a.btn-secondary.cs-check-btn:hover{
+  background:#ffffff !important;
+  color:#0a0a0a !important;
+  border-color:#ffffff !important;
+}
+.pm-actions .pm-action-btn i{font-size:0.85rem;opacity:0.9}
+@media (max-width:560px){
+  .pm-actions.cs-check-actions{flex-direction:column;align-items:stretch}
+  .pm-actions .pm-action-btn{width:100% !important;min-width:0}
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  var body=document.getElementById("pm-body");
+  if(!window.CSTools){body.innerHTML="<tr><td colspan='4'>Catalog unavailable</td></tr>";return;}
+  var map={local:["local","None leave — browser only"],domain:["domain","App domain"],external:["external","External network / APIs"]};
+  var rows=CSTools.list.slice().sort(function(a,b){return (a.cat+a.name).localeCompare(b.cat+b.name);});
+  body.innerHTML=rows.map(function(t){
+    var p=map[t.privacy]||map.local;
+    return "<tr><td><a href='"+t.href+"'>"+t.name+"</a></td><td>"+t.cat+"</td><td><span class='cs-pill "+p[0]+"'>"+p[1].split("—")[0].trim()+"</span> "+p[1]+"</td><td><a href='"+t.href+"'>Open</a></td></tr>";
+  }).join("");
+});
+</script>
+{% endblock %}

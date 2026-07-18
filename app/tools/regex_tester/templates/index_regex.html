@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block header %}Regex Tester{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width: 900px;">
+  <div class="nt-hero">
+    <div class="nt-hero-icon"><i class="fas fa-asterisk"></i></div>
+    <h2>Regex Tester</h2>
+    <p>Test JavaScript regular expressions locally — flags, matches, and capture groups.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="re-pattern">Pattern</label>
+    <div class="nt-re-row">
+      <span class="nt-re-slash">/</span>
+      <input type="text" id="re-pattern" class="form-control nt-mono" placeholder="\\b\\w+@\\w+\\.\\w+\\b" spellcheck="false">
+      <span class="nt-re-slash">/</span>
+      <input type="text" id="re-flags" class="form-control nt-mono nt-re-flags" value="gi" title="Flags: g i m s u y d" maxlength="8" spellcheck="false">
+    </div>
+    <p class="nt-hint" id="re-flags-hint">Valid flags: g i m s u y d</p>
+  </div>
+
+  <div class="form-group">
+    <label for="re-text">Test string</label>
+    <textarea id="re-text" class="form-control" rows="8" placeholder="Paste sample text here…" spellcheck="false" maxlength="500000"></textarea>
+  </div>
+
+  <div class="nt-actions nt-actions-split">
+    <button type="button" class="btn-primary nt-btn" id="re-run">
+      <i class="fas fa-play"></i> Test regex
+    </button>
+    <button type="button" class="btn-secondary nt-btn-sm" id="re-clear">
+      <i class="fas fa-eraser"></i> Clear
+    </button>
+  </div>
+
+  <div id="re-status" class="cs-re-status">Ready — enter a pattern to test.</div>
+
+  <div id="result-area" class="nt-result">
+    <div class="nt-result-head">
+      <h4>Matches</h4>
+      <button type="button" class="btn-secondary nt-btn-sm" id="re-copy">
+        <i class="fas fa-copy"></i> Copy
+      </button>
+    </div>
+    <pre id="re-out" class="cs-re-out">No matches yet.</pre>
+  </div>
+</div>
+
+<style>
+.nt-tool .nt-hero { text-align: center; margin-bottom: 1.5rem; }
+.nt-tool .nt-hero-icon { font-size: 2.75rem; color: var(--accent); margin-bottom: 0.5rem; }
+.nt-tool .nt-hero h2 { margin: 0; color: var(--text-main); }
+.nt-tool .nt-hero p { color: var(--text-muted); margin: 0.45rem 0 0; font-size: 0.95rem; }
+.nt-tool .form-group { margin-bottom: 1rem; }
+.nt-tool .form-group label {
+  display: block; font-weight: 600; margin-bottom: 0.45rem; color: var(--text-main);
+}
+.nt-hint { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.nt-hint.is-err { color: #dc2626; }
+.nt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+.nt-re-row {
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.nt-re-row .form-control { flex: 1; min-width: 0; }
+.nt-re-slash { color: var(--text-muted); font-family: ui-monospace, monospace; font-weight: 700; flex-shrink: 0; }
+.nt-re-flags { max-width: 5.5rem !important; flex: 0 0 5.5rem !important; text-align: center; }
+.nt-actions { margin: 0.5rem 0; }
+.nt-actions-split {
+  display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+}
+.nt-actions-split .nt-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.5rem;
+  flex: 1 1 auto; min-width: 10rem; width: auto !important;
+  padding: 0.85rem 1.15rem !important; border-radius: 12px !important; font-weight: 600 !important;
+}
+.nt-btn-sm {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.4rem;
+  width: auto !important; min-width: 6.5rem; padding: 0.55rem 0.9rem !important;
+  border-radius: 10px !important; font-size: 0.82rem !important; white-space: nowrap;
+  flex: 0 0 auto;
+}
+.nt-result {
+  margin-top: 1rem; padding: 1rem; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--bg-body);
+}
+.nt-result-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-bottom: 0.65rem; flex-wrap: wrap;
+}
+.nt-result-head h4 { margin: 0; font-size: 0.95rem; color: var(--text-main); }
+.cs-re-status { font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0; }
+.cs-re-status.ok { color: #16a34a; }
+.cs-re-status.err { color: #dc2626; }
+.cs-re-out {
+  margin: 0; background: var(--bg-card, var(--canvas-elevated)); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; font-family: ui-monospace, monospace; font-size: 0.85rem;
+  min-height: 120px; white-space: pre-wrap; word-break: break-word; color: var(--text-main);
+  max-height: 360px; overflow: auto;
+}
+@media (max-width: 560px) {
+  .nt-actions-split { flex-direction: column; align-items: stretch; }
+  .nt-actions-split .nt-btn, .nt-actions-split .nt-btn-sm { width: 100% !important; min-width: 0; }
+}
+</style>
+
+<script>
+(function () {
+  var VALID_FLAGS = { g: 1, i: 1, m: 1, s: 1, u: 1, y: 1, d: 1 };
+  var patternEl = document.getElementById("re-pattern");
+  var flagsEl = document.getElementById("re-flags");
+  var textEl = document.getElementById("re-text");
+  var status = document.getElementById("re-status");
+  var out = document.getElementById("re-out");
+  var flagsHint = document.getElementById("re-flags-hint");
+
+  function validateFlags(flags) {
+    flags = flags || "";
+    var seen = {};
+    for (var i = 0; i < flags.length; i++) {
+      var ch = flags[i];
+      if (!VALID_FLAGS[ch]) return { ok: false, msg: "Invalid flag “" + ch + "”. Use only: g i m s u y d" };
+      if (seen[ch]) return { ok: false, msg: "Duplicate flag “" + ch + "”" };
+      seen[ch] = 1;
+    }
+    return { ok: true };
+  }
+
+  function run() {
+    var pattern = patternEl.value;
+    var flags = flagsEl.value || "";
+    var text = textEl.value;
+    var fl = validateFlags(flags);
+    if (!fl.ok) {
+      status.className = "cs-re-status err";
+      status.textContent = fl.msg;
+      flagsHint.textContent = fl.msg;
+      flagsHint.className = "nt-hint is-err";
+      out.textContent = "";
+      return;
+    }
+    flagsHint.textContent = "Valid flags: g i m s u y d";
+    flagsHint.className = "nt-hint";
+
+    if (!pattern) {
+      status.className = "cs-re-status";
+      status.textContent = "Enter a pattern to test.";
+      out.textContent = "No matches yet.";
+      return;
+    }
+    if (text.length > 500000) {
+      status.className = "cs-re-status err";
+      status.textContent = "Test string too large (max 500k characters).";
+      out.textContent = "";
+      return;
+    }
+    try {
+      var re = new RegExp(pattern, flags);
+      status.className = "cs-re-status ok";
+      var matches = [], m, guard = 0;
+      if (re.global) {
+        while ((m = re.exec(text)) !== null && guard++ < 500) {
+          matches.push({ index: m.index, match: m[0], groups: m.slice(1) });
+          if (m[0] === "") re.lastIndex++;
+        }
+        if (guard >= 500) {
+          status.textContent = "Stopped after 500 matches (safety limit).";
+        } else {
+          status.textContent = matches.length + " match(es)";
+        }
+      } else {
+        m = re.exec(text);
+        if (m) matches.push({ index: m.index, match: m[0], groups: m.slice(1) });
+        status.textContent = matches.length + " match(es) — add flag g for all matches";
+      }
+      if (!matches.length) out.textContent = "No matches.";
+      else {
+        out.textContent = matches.map(function (x, i) {
+          return "#" + (i + 1) + " @" + x.index + ": " + JSON.stringify(x.match) +
+            (x.groups.length ? "\n  groups: " + JSON.stringify(x.groups) : "");
+        }).join("\n\n");
+      }
+    } catch (e) {
+      status.className = "cs-re-status err";
+      status.textContent = "Error: " + (e.message || "Invalid regex");
+      out.textContent = "";
+    }
+  }
+
+  document.getElementById("re-run").addEventListener("click", run);
+  ["re-pattern", "re-flags", "re-text"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", run);
+  });
+  document.getElementById("re-clear").addEventListener("click", function () {
+    patternEl.value = "";
+    flagsEl.value = "gi";
+    textEl.value = "";
+    run();
+  });
+  document.getElementById("re-copy").addEventListener("click", function () {
+    var t = out.textContent || "";
+    if (!t || t === "No matches yet." || t === "No matches.") {
+      if (window.CyberToast && CyberToast.error) CyberToast.error("Nothing to copy");
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(t).then(function () {
+        if (window.CyberToast) CyberToast.success("Copied");
+      });
+    }
+  });
+  run();
+})();
+</script>
+{% endblock %}

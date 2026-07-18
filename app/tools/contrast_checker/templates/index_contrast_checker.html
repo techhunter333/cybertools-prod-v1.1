@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block header %}Contrast Checker{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width:720px">
+  <div class="nt-hero" style="text-align:center;margin-bottom:1.25rem">
+    <div style="font-size:2.6rem;color:var(--accent)"><i class="fas fa-palette"></i></div>
+    <h2 style="margin:0">Color Contrast Checker</h2>
+    <p style="color:var(--text-muted);margin:.4rem 0 0">WCAG contrast ratio between foreground and background colors (client-side).</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="form-group"><label for="fg">Foreground</label><input type="color" id="fg" value="#09090b" style="width:100%;height:48px;border:1px solid var(--border);border-radius:10px;padding:0"><input type="text" id="fg-hex" class="form-control" value="#09090b" style="margin-top:.4rem;font-family:ui-monospace,monospace"></div>
+    <div class="form-group"><label for="bg">Background</label><input type="color" id="bg" value="#ffffff" style="width:100%;height:48px;border:1px solid var(--border);border-radius:10px;padding:0"><input type="text" id="bg-hex" class="form-control" value="#ffffff" style="margin-top:.4rem;font-family:ui-monospace,monospace"></div>
+  </div>
+  <div id="preview" style="margin-top:1rem;padding:1.5rem;border-radius:14px;border:1px solid var(--border);text-align:center;font-size:1.25rem;font-weight:650">Sample text Aa</div>
+  <div id="result-area" style="margin-top:1rem;padding:1rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-body)">
+    <p style="margin:0 0 .5rem"><strong>Contrast ratio:</strong> <span id="ratio">—</span></p>
+    <ul id="wcag" style="margin:0;padding-left:1.1rem;color:var(--text-muted);font-size:.9rem;line-height:1.55"></ul>
+  </div>
+</div>
+<script>
+(function(){
+  function hexToRgb(hex){
+    hex=(hex||"").replace("#","").trim();
+    if(hex.length===3) hex=hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    if(!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+    return {r:parseInt(hex.slice(0,2),16),g:parseInt(hex.slice(2,4),16),b:parseInt(hex.slice(4,6),16)};
+  }
+  function relLum(c){
+    function f(v){v=v/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}
+    return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b);
+  }
+  function ratio(fg,bg){
+    var L1=relLum(fg), L2=relLum(bg);
+    var hi=Math.max(L1,L2), lo=Math.min(L1,L2);
+    return (hi+0.05)/(lo+0.05);
+  }
+  function pass(r, thr){return r+1e-9>=thr;}
+  function run(){
+    var fgH=document.getElementById("fg-hex").value;
+    var bgH=document.getElementById("bg-hex").value;
+    var fg=hexToRgb(fgH), bg=hexToRgb(bgH);
+    var prev=document.getElementById("preview");
+    if(!fg||!bg){document.getElementById("ratio").textContent="Invalid hex";return;}
+    prev.style.color=fgH; prev.style.background=bgH;
+    var r=ratio(fg,bg);
+    document.getElementById("ratio").textContent=r.toFixed(2)+":1";
+    var items=[
+      ["AA normal text (4.5:1)", pass(r,4.5)],
+      ["AA large text (3:1)", pass(r,3)],
+      ["AAA normal text (7:1)", pass(r,7)],
+      ["AAA large text (4.5:1)", pass(r,4.5)],
+      ["UI components / graphics (3:1)", pass(r,3)]
+    ];
+    document.getElementById("wcag").innerHTML=items.map(function(it){
+      return "<li style='color:"+(it[1]?"#16a34a":"#dc2626")+"'>"+(it[1]?"✓":"✗")+" "+it[0]+"</li>";
+    }).join("");
+  }
+  function bind(colorId,hexId){
+    var c=document.getElementById(colorId), h=document.getElementById(hexId);
+    c.addEventListener("input",function(){h.value=c.value;run();});
+    h.addEventListener("input",function(){
+      var v=h.value.trim(); if(v[0]!=="#") v="#"+v;
+      if(hexToRgb(v)){c.value=v.length===4?"#"+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]:v; h.value=c.value;}
+      run();
+    });
+  }
+  bind("fg","fg-hex"); bind("bg","bg-hex"); run();
+})();
+</script>
+{% endblock %}

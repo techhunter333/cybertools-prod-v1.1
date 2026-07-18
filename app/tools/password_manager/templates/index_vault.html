@@ -1,0 +1,796 @@
+{% extends "base.html" %}
+{% block header %}Password Vault{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper vault-tool" style="max-width: 920px;">
+  <div class="vault-hero">
+    <div class="vault-hero-icon"><i class="fas fa-lock"></i></div>
+    <h2>Secure Password Vault</h2>
+    <p>Zero-knowledge style storage — passwords are encrypted in your browser before saving.</p>
+    <div class="cs-vault-tip" role="note">
+      <i class="fas fa-hard-drive" aria-hidden="true"></i>
+      <span><strong>Backup reminder:</strong> Export a backup of critical credentials offline.
+      If this browser’s data or your master password is lost, CyberSuite cannot recover the vault.</span>
+    </div>
+  </div>
+
+  <!-- LOCK SCREEN -->
+  <div id="master-lock-screen" class="vault-lock">
+    <h3><i class="fas fa-key"></i> <span id="lock-title">Unlock vault</span></h3>
+    <p id="lock-sub" class="vault-lock-sub">
+      Enter your master password. It never leaves this device.
+    </p>
+    <div class="vault-lock-form">
+      <div class="vault-pass-wrap">
+        <input type="password" id="master-password-input" class="form-control" placeholder="Master password" autocomplete="current-password">
+        <button type="button" class="vault-eye-btn" id="master-eye" title="Show / hide" aria-label="Show master password">
+          <i class="fas fa-eye" id="master-eye-icon"></i>
+        </button>
+      </div>
+      <button type="button" id="unlock-vault-btn" class="btn-primary vault-primary-btn">
+        <i class="fas fa-unlock"></i> <span id="unlock-label">Unlock vault</span>
+      </button>
+    </div>
+    <p id="unlock-error" class="vault-error" hidden role="alert"></p>
+    <p class="vault-lock-hint" id="lock-hint">
+      First time? Whatever you enter becomes your master password for this vault — remember it.
+    </p>
+  </div>
+
+  <!-- UNLOCKED UI -->
+  <div id="vault-interface" class="vault-interface" hidden>
+    <div class="vault-toolbar">
+      <div class="vault-search-wrap">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" id="vault-search" class="form-control" placeholder="Search site or username…" autocomplete="off">
+      </div>
+      <div class="vault-toolbar-actions">
+        <button type="button" id="export-vault-btn" class="btn-secondary vault-chip-btn" title="Export decrypted CSV (keep offline)">
+          <i class="fas fa-download"></i> <span>Export</span>
+        </button>
+        <button type="button" id="lock-btn" class="btn-secondary vault-chip-btn vault-lock-chip">
+          <i class="fas fa-lock"></i> <span>Lock</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="add-new-bar">
+      <div class="add-new-head">
+        <i class="fas fa-plus-circle"></i>
+        <h4>Add entry</h4>
+      </div>
+      <div class="add-new-grid">
+        <input type="text" id="new-site" class="form-control" placeholder="Site name (e.g. Netflix)" autocomplete="off">
+        <input type="text" id="new-user" class="form-control" placeholder="Username / email" autocomplete="off">
+        <div class="vault-pass-wrap">
+          <input type="password" id="new-pass" class="form-control" placeholder="Password" autocomplete="new-password">
+          <button type="button" class="vault-eye-btn" id="new-pass-eye" title="Show / hide" aria-label="Show password">
+            <i class="fas fa-eye" id="new-pass-eye-icon"></i>
+          </button>
+        </div>
+        <button type="button" id="add-btn" class="btn-primary vault-primary-btn">
+          <i class="fas fa-save"></i> Save
+        </button>
+      </div>
+      <p id="add-error" class="vault-error" hidden></p>
+    </div>
+
+    <div id="password-list" class="vault-list"></div>
+    <p id="vault-empty" class="vault-empty" hidden>No entries yet. Add your first password above.</p>
+  </div>
+
+  <div class="instructions">
+    <h4><i class="fas fa-info-circle"></i> How zero-knowledge works here</h4>
+    <ul>
+      <li><strong>Master password</strong> never leaves your browser. We do not store it and cannot reset it.</li>
+      <li><strong>Encryption</strong> uses AES-GCM with a key derived via PBKDF2 in your browser before save.</li>
+      <li><strong>Server storage</strong> holds only ciphertext, IV, site name, and username — not plaintext passwords.</li>
+    </ul>
+  </div>
+</div>
+
+<style>
+.vault-tool .vault-hero {
+  text-align: center;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.vault-hero-icon { font-size: 2.6rem; color: var(--accent); margin-bottom: 0.4rem; }
+.vault-hero h2 { margin: 0; font-size: 1.6rem; color: var(--text-main); font-weight: 750; }
+.vault-hero > p {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  text-align: center;
+  max-width: 36rem;
+}
+/* Centered tip card — not a <p> so global .vault-hero > p / .tool-wrapper p rules cannot un-center it */
+.vault-tool .cs-vault-tip,
+.tool-wrapper.vault-tool .cs-vault-tip {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 0.5rem !important;
+  margin: 0.95rem auto 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: min(480px, 100%) !important;
+  width: min(480px, 100%) !important;
+  box-sizing: border-box !important;
+  font-size: 0.8rem !important;
+  line-height: 1.5 !important;
+  color: var(--text-muted) !important;
+  padding: 0.8rem 1rem !important;
+  border: 1px dashed var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--bg-body, var(--canvas-soft)) !important;
+  text-align: center !important;
+  float: none !important;
+}
+.vault-tool .cs-vault-tip > i {
+  flex: 0 0 auto !important;
+  margin: 0.15rem 0 0 !important;
+  color: var(--ink, var(--text-main)) !important;
+  opacity: 0.9 !important;
+  font-size: 0.9rem !important;
+}
+.vault-tool .cs-vault-tip > span {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: center !important;
+  margin: 0 !important;
+}
+.vault-tool .cs-vault-tip strong {
+  color: var(--text-main) !important;
+  font-weight: 650 !important;
+}
+@media (max-width: 560px) {
+  .vault-tool .cs-vault-tip {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0.75rem 0.85rem !important;
+  }
+}
+
+.vault-lock {
+  text-align: center; padding: 1.75rem 1.25rem; background: var(--bg-card);
+  border-radius: 16px; border: 1px solid var(--border); margin-bottom: 1.25rem;
+}
+.vault-lock h3 { margin: 0 0 0.5rem; color: var(--text-main); font-size: 1.15rem; }
+.vault-lock-sub { font-size: 0.9rem; color: var(--text-muted); margin: 0 0 1rem; }
+.vault-lock-form { max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.vault-lock-hint { margin: 1rem 0 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+
+.vault-pass-wrap { position: relative; width: 100%; }
+.vault-pass-wrap .form-control {
+  width: 100% !important; padding-right: 3rem !important; min-height: 46px !important;
+  box-sizing: border-box !important;
+}
+.vault-eye-btn {
+  position: absolute !important; right: 0.4rem !important; top: 50% !important;
+  transform: translateY(-50%) !important; width: 36px !important; height: 36px !important;
+  min-width: 36px !important; margin: 0 !important; padding: 0 !important;
+  border: 1px solid transparent !important; border-radius: 8px !important;
+  background: transparent !important; color: var(--text-main) !important;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 2;
+}
+.vault-eye-btn i { pointer-events: none; }
+.vault-eye-btn:hover { background: var(--bg-body) !important; border-color: var(--border) !important; }
+.vault-eye-btn:active { transform: translateY(-50%) !important; }
+
+.vault-primary-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.45rem;
+  width: 100% !important; min-height: 46px; padding: 0.75rem 1rem !important;
+  border-radius: 12px !important; font-weight: 650 !important;
+  background: #0a0a0a !important; color: #fafafa !important; border: 1px solid #0a0a0a !important;
+  opacity: 1 !important;
+}
+.vault-primary-btn i, .vault-primary-btn span { color: #fafafa !important; }
+html[data-theme="dark"] .vault-primary-btn {
+  background: #ffffff !important; color: #0a0a0a !important; border-color: #ffffff !important;
+}
+html[data-theme="dark"] .vault-primary-btn i,
+html[data-theme="dark"] .vault-primary-btn span { color: #0a0a0a !important; }
+.vault-primary-btn:disabled { opacity: 0.55 !important; cursor: not-allowed !important; }
+
+.vault-error {
+  margin: 0.75rem 0 0; color: #dc2626; font-weight: 600; font-size: 0.88rem;
+}
+.vault-error[hidden] { display: none !important; }
+
+.vault-toolbar {
+  display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1rem;
+}
+.vault-search-wrap {
+  flex: 1 1 200px; display: flex; align-items: center; gap: 0.5rem;
+  padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-card); min-height: 44px;
+}
+.vault-search-wrap i { color: var(--text-muted); font-size: 0.85rem; }
+.vault-search-wrap input {
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  flex: 1; min-width: 0; padding: 0.55rem 0 !important;
+}
+.vault-toolbar-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.vault-chip-btn {
+  display: inline-flex !important; align-items: center; gap: 0.4rem;
+  width: auto !important; min-height: 44px; padding: 0.5rem 0.85rem !important;
+  border-radius: 10px !important; font-weight: 600 !important; font-size: 0.85rem !important;
+}
+.vault-lock-chip { border-color: rgba(239,68,68,.45) !important; color: #ef4444 !important; }
+.vault-lock-chip:hover { background: rgba(239,68,68,.1) !important; }
+
+.add-new-bar {
+  background: var(--bg-card); padding: 1.1rem 1.15rem; border: 1px dashed var(--border);
+  border-radius: 16px; margin-bottom: 1.25rem;
+}
+.add-new-head {
+  display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem;
+  color: var(--text-main);
+}
+.add-new-head h4 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.add-new-head i { color: var(--accent); }
+.add-new-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr minmax(110px, 130px); gap: 0.65rem; align-items: stretch;
+}
+.add-new-grid .vault-primary-btn { height: 100%; min-height: 46px; }
+
+.vault-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.vault-empty {
+  text-align: center; color: var(--text-muted); padding: 1.5rem; border: 1px dashed var(--border);
+  border-radius: 12px; background: var(--bg-body); font-size: 0.9rem;
+}
+.vault-empty[hidden] { display: none !important; }
+
+.vault-card-item {
+  background: var(--bg-body); border: 1px solid var(--border); border-radius: 14px;
+  padding: 1rem 1.1rem; transition: border-color .15s;
+}
+.vault-card-item:hover { border-color: var(--canvas-mid, var(--border)); }
+.vault-header-row {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;
+  margin-bottom: 0.85rem; padding-bottom: 0.65rem; border-bottom: 1px dashed var(--border);
+}
+.vault-site-name {
+  font-weight: 700; font-size: 1.05rem; color: var(--text-main); word-break: break-word;
+  display: flex; gap: 0.5rem; align-items: center; min-width: 0;
+}
+.vault-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
+.icon-btn {
+  width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-card); color: var(--text-muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-btn i { pointer-events: none; }
+.icon-btn:hover { color: var(--text-main); border-color: var(--text-muted); }
+.icon-btn.delete:hover { color: #ef4444; border-color: rgba(239,68,68,.4); }
+
+.vault-details-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+.detail-group label {
+  display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--text-muted); margin-bottom: 0.3rem; font-weight: 700;
+}
+.detail-value { font-size: 0.92rem; color: var(--text-main); word-break: break-all; }
+.pass-wrapper {
+  display: flex; align-items: center; gap: 0.35rem; background: var(--bg-card);
+  padding: 0.35rem 0.45rem 0.35rem 0.65rem; border-radius: 10px; border: 1px solid var(--border);
+}
+.pass-input-readonly {
+  flex: 1; min-width: 0; border: none !important; background: transparent !important;
+  box-shadow: none !important; font-family: ui-monospace, monospace; font-size: 0.9rem;
+  color: var(--text-main) !important; padding: 0.35rem 0 !important;
+}
+.pass-actions { display: flex; gap: 0.25rem; }
+
+.edit-mode { display: none; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.55rem; align-items: end; }
+.edit-mode.is-open { display: grid; }
+.edit-mode .form-group { margin: 0; }
+.edit-mode label { font-size: 0.75rem; font-weight: 650; color: var(--text-muted); margin-bottom: 0.25rem; display: block; }
+.edit-actions { display: flex; gap: 0.35rem; }
+
+.instructions {
+  margin-top: 1.75rem; padding-top: 1.1rem; border-top: 1px solid var(--border);
+  font-size: 0.88rem; color: var(--text-muted);
+}
+.instructions h4 { margin: 0 0 0.65rem; color: var(--text-main); font-weight: 700; font-size: 0.95rem; }
+.instructions ul { margin: 0; padding-left: 1.15rem; line-height: 1.55; }
+.instructions li { margin-bottom: 0.4rem; }
+
+@media (max-width: 900px) {
+  .add-new-grid { grid-template-columns: 1fr; }
+  .edit-mode.is-open { grid-template-columns: 1fr; }
+  .vault-details-row { grid-template-columns: 1fr; }
+  .vault-toolbar { flex-direction: column; align-items: stretch; }
+  .vault-toolbar-actions { width: 100%; }
+  .vault-chip-btn { flex: 1; justify-content: center; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var masterKey = null;
+  var entriesCache = []; // decrypted for search/export
+
+  var masterInput = document.getElementById("master-password-input");
+  var unlockBtn = document.getElementById("unlock-vault-btn");
+  var unlockLabel = document.getElementById("unlock-label");
+  var lockScreen = document.getElementById("master-lock-screen");
+  var vaultInterface = document.getElementById("vault-interface");
+  var listDiv = document.getElementById("password-list");
+  var emptyEl = document.getElementById("vault-empty");
+  var errorMsg = document.getElementById("unlock-error");
+  var addError = document.getElementById("add-error");
+  var searchInput = document.getElementById("vault-search");
+
+  function toast(msg, type) {
+    if (window.CyberToast) {
+      if (type === "error" && CyberToast.error) return CyberToast.error(msg);
+      if (CyberToast.success) return CyberToast.success(msg);
+      if (CyberToast.toast) return CyberToast.toast(msg, type || "info");
+    }
+  }
+  function showErr(el, msg) {
+    if (!el) return;
+    if (!msg) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + escapeHtml(msg);
+  }
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  function bytesToB64(u8) {
+    var s = "", CHUNK = 0x8000;
+    for (var i = 0; i < u8.length; i += CHUNK) {
+      s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + CHUNK, u8.length)));
+    }
+    return btoa(s);
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(b64);
+    var u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  async function deriveKey(password) {
+    var enc = new TextEncoder();
+    var keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    // Keep salt stable so existing vaults remain readable
+    var salt = enc.encode("CyberSuite-Static-Salt");
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+  async function encryptPass(plain) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var encrypted = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: iv },
+      masterKey,
+      new TextEncoder().encode(plain)
+    );
+    return { iv: bytesToB64(iv), enc: bytesToB64(new Uint8Array(encrypted)) };
+  }
+  async function decryptPass(encB64, ivB64) {
+    var iv = b64ToBytes(ivB64);
+    var encrypted = b64ToBytes(encB64);
+    var buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, masterKey, encrypted);
+    return new TextDecoder().decode(buf);
+  }
+
+  function wireEye(btnId, inputId, iconId) {
+    var btn = document.getElementById(btnId);
+    var input = document.getElementById(inputId);
+    var icon = document.getElementById(iconId);
+    if (!btn || !input) return;
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      var show = input.type === "password";
+      input.setAttribute("type", show ? "text" : "password");
+      if (icon) {
+        icon.classList.remove("fa-eye", "fa-eye-slash");
+        icon.classList.add(show ? "fa-eye-slash" : "fa-eye");
+      }
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  }
+  wireEye("master-eye", "master-password-input", "master-eye-icon");
+  wireEye("new-pass-eye", "new-pass", "new-pass-eye-icon");
+
+  async function unlock() {
+    var password = masterInput.value;
+    if (!password) {
+      showErr(errorMsg, "Please enter your master password.");
+      return;
+    }
+    if (!window.crypto || !crypto.subtle) {
+      showErr(errorMsg, "Web Crypto unavailable. Use HTTPS or localhost.");
+      return;
+    }
+    showErr(errorMsg, "");
+    unlockBtn.disabled = true;
+    unlockLabel.textContent = "Unlocking…";
+    try {
+      masterKey = await deriveKey(password);
+      var ok = await loadPasswords();
+      if (ok) {
+        lockScreen.hidden = true;
+        lockScreen.style.display = "none";
+        vaultInterface.hidden = false;
+        vaultInterface.style.display = "block";
+        masterInput.value = "";
+        toast("Vault unlocked", "success");
+      } else {
+        masterKey = null;
+        showErr(errorMsg, "Decryption failed. Wrong master password?");
+        toast("Wrong master password", "error");
+      }
+    } catch (e) {
+      console.error(e);
+      masterKey = null;
+      showErr(errorMsg, e.message || "Could not unlock vault.");
+    } finally {
+      unlockBtn.disabled = false;
+      unlockLabel.textContent = "Unlock vault";
+    }
+  }
+
+  unlockBtn.addEventListener("click", unlock);
+  masterInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      unlock();
+    }
+  });
+
+  async function loadPasswords() {
+    var res = await fetch("{{ url_for('password_manager.list_passwords') }}", {
+      headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin",
+    });
+    var ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct.indexOf("application/json") === -1) {
+      throw new Error(res.status === 401 ? "Session expired — log in again." : "Could not load vault (server error).");
+    }
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Could not load vault.");
+    if (!Array.isArray(data)) throw new Error("Invalid vault response.");
+
+    listDiv.innerHTML = "";
+    entriesCache = [];
+    if (data.length === 0) {
+      emptyEl.hidden = false;
+      return true;
+    }
+    emptyEl.hidden = true;
+    try {
+      for (var i = 0; i < data.length; i++) {
+        var item = data[i];
+        var plain = await decryptPass(item.encrypted_password, item.iv);
+        entriesCache.push({
+          id: item.id,
+          site: item.site_name || "",
+          user: item.username || "",
+          pass: plain,
+        });
+        renderRow(item.id, item.site_name || "", item.username || "", plain);
+      }
+      applySearch();
+      return true;
+    } catch (e) {
+      console.error("Decryption failed", e);
+      return false;
+    }
+  }
+
+  function renderRow(id, site, user, pass) {
+    var row = document.createElement("div");
+    row.className = "vault-card-item";
+    row.id = "row-" + id;
+    row.setAttribute("data-site", (site || "").toLowerCase());
+    row.setAttribute("data-user", (user || "").toLowerCase());
+    row.innerHTML =
+      '<div class="view-mode">' +
+      '<div class="vault-header-row">' +
+      '<div class="vault-site-name"><i class="fas fa-globe" style="color:var(--accent)"></i> ' +
+      escapeHtml(site) +
+      "</div>" +
+      '<div class="vault-actions">' +
+      '<button type="button" class="icon-btn edit" data-act="edit" data-id="' +
+      id +
+      '" title="Edit"><i class="fas fa-pen"></i></button>' +
+      '<button type="button" class="icon-btn delete" data-act="del" data-id="' +
+      id +
+      '" title="Delete"><i class="fas fa-trash"></i></button>' +
+      "</div></div>" +
+      '<div class="vault-details-row">' +
+      '<div class="detail-group"><label>Username / email</label><div class="detail-value">' +
+      escapeHtml(user || "—") +
+      "</div></div>" +
+      '<div class="detail-group"><label>Password</label><div class="pass-wrapper">' +
+      '<input type="password" readonly class="pass-input-readonly form-control" id="pass-' +
+      id +
+      '" value="">' +
+      '<div class="pass-actions">' +
+      '<button type="button" class="icon-btn" data-act="toggle" data-id="' +
+      id +
+      '" title="Show"><i class="fas fa-eye"></i></button>' +
+      '<button type="button" class="icon-btn" data-act="copy" data-id="' +
+      id +
+      '" title="Copy"><i class="fas fa-copy"></i></button>' +
+      "</div></div></div></div></div>" +
+      '<div class="edit-mode" id="edit-' +
+      id +
+      '">' +
+      '<div class="form-group"><label>Site</label><input type="text" class="form-control" id="edit-site-' +
+      id +
+      '"></div>' +
+      '<div class="form-group"><label>User</label><input type="text" class="form-control" id="edit-user-' +
+      id +
+      '"></div>' +
+      '<div class="form-group"><label>Pass</label><input type="text" class="form-control" id="edit-pass-' +
+      id +
+      '"></div>' +
+      '<div class="edit-actions">' +
+      '<button type="button" class="btn-primary vault-primary-btn" data-act="save" data-id="' +
+      id +
+      '" style="min-width:48px;width:auto;padding:0.55rem 0.75rem!important"><i class="fas fa-save"></i></button>' +
+      '<button type="button" class="icon-btn delete" data-act="cancel" data-id="' +
+      id +
+      '" title="Cancel"><i class="fas fa-times"></i></button>' +
+      "</div></div>";
+    listDiv.appendChild(row);
+    var passEl = document.getElementById("pass-" + id);
+    if (passEl) passEl.value = pass;
+    var es = document.getElementById("edit-site-" + id);
+    var eu = document.getElementById("edit-user-" + id);
+    var ep = document.getElementById("edit-pass-" + id);
+    if (es) es.value = site;
+    if (eu) eu.value = user;
+    if (ep) ep.value = pass;
+  }
+
+  listDiv.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var act = btn.getAttribute("data-act");
+    var id = parseInt(btn.getAttribute("data-id"), 10);
+    if (act === "edit") startEdit(id);
+    else if (act === "cancel") cancelEdit(id);
+    else if (act === "save") saveEdit(id);
+    else if (act === "del") deletePass(id);
+    else if (act === "toggle") togglePass(id, btn);
+    else if (act === "copy") copyPassById(id);
+  });
+
+  function startEdit(id) {
+    var row = document.getElementById("row-" + id);
+    if (!row) return;
+    row.querySelector(".view-mode").style.display = "none";
+    row.querySelector(".edit-mode").classList.add("is-open");
+  }
+  function cancelEdit(id) {
+    var row = document.getElementById("row-" + id);
+    if (!row) return;
+    row.querySelector(".view-mode").style.display = "";
+    row.querySelector(".edit-mode").classList.remove("is-open");
+  }
+  async function saveEdit(id) {
+    var site = (document.getElementById("edit-site-" + id).value || "").trim();
+    var user = (document.getElementById("edit-user-" + id).value || "").trim();
+    var pass = document.getElementById("edit-pass-" + id).value || "";
+    if (!site || !pass) {
+      toast("Site and password required", "error");
+      return;
+    }
+    try {
+      var packed = await encryptPass(pass);
+      var res = await fetch("{{ url_for('password_manager.update_password') }}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          id: id,
+          site_name: site,
+          username: user,
+          encrypted_password: packed.enc,
+          iv: packed.iv,
+        }),
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || "Update failed");
+      toast("Entry updated", "success");
+      await loadPasswords();
+    } catch (e) {
+      toast(e.message || "Update failed", "error");
+    }
+  }
+
+  document.getElementById("add-btn").addEventListener("click", async function () {
+    showErr(addError, "");
+    var site = (document.getElementById("new-site").value || "").trim();
+    var user = (document.getElementById("new-user").value || "").trim();
+    var pass = document.getElementById("new-pass").value || "";
+    if (!site || !pass) {
+      showErr(addError, "Site name and password are required.");
+      return;
+    }
+    if (!masterKey) {
+      showErr(addError, "Vault is locked.");
+      return;
+    }
+    try {
+      var packed = await encryptPass(pass);
+      var res = await fetch("{{ url_for('password_manager.add_password') }}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          site_name: site,
+          username: user,
+          encrypted_password: packed.enc,
+          iv: packed.iv,
+        }),
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || "Save failed");
+      document.getElementById("new-site").value = "";
+      document.getElementById("new-user").value = "";
+      document.getElementById("new-pass").value = "";
+      toast("Password saved", "success");
+      await loadPasswords();
+    } catch (e) {
+      showErr(addError, e.message || "Could not save.");
+      toast(e.message || "Save failed", "error");
+    }
+  });
+
+  async function deletePass(id) {
+    if (!confirm("Delete this password entry?")) return;
+    try {
+      var res = await fetch("{{ url_for('password_manager.delete_password', entry_id=0) }}".replace(/0$/, String(id)), {
+        method: "DELETE",
+        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+        credentials: "same-origin",
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || "Delete failed");
+      toast("Deleted", "success");
+      await loadPasswords();
+    } catch (e) {
+      toast(e.message || "Delete failed", "error");
+    }
+  }
+
+  function togglePass(id, btn) {
+    var el = document.getElementById("pass-" + id);
+    if (!el) return;
+    var show = el.type === "password";
+    el.type = show ? "text" : "password";
+    var icon = btn.querySelector("i");
+    if (icon) {
+      icon.classList.remove("fa-eye", "fa-eye-slash");
+      icon.classList.add(show ? "fa-eye-slash" : "fa-eye");
+    }
+  }
+  function copyPassById(id) {
+    var item = entriesCache.find(function (x) { return x.id === id; });
+    var text = item ? item.pass : "";
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast("Password copied", "success");
+      });
+    }
+  }
+
+  function applySearch() {
+    var q = (searchInput.value || "").toLowerCase().trim();
+    var shown = 0;
+    listDiv.querySelectorAll(".vault-card-item").forEach(function (row) {
+      var hay = (row.getAttribute("data-site") || "") + " " + (row.getAttribute("data-user") || "");
+      var ok = !q || hay.indexOf(q) >= 0;
+      row.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    if (entriesCache.length === 0) {
+      emptyEl.hidden = false;
+      emptyEl.textContent = "No entries yet. Add your first password above.";
+    } else if (shown === 0) {
+      emptyEl.hidden = false;
+      emptyEl.textContent = "No entries match your search.";
+    } else {
+      emptyEl.hidden = true;
+    }
+  }
+  searchInput.addEventListener("input", applySearch);
+
+  document.getElementById("lock-btn").addEventListener("click", function () {
+    masterKey = null;
+    entriesCache = [];
+    listDiv.innerHTML = "";
+    vaultInterface.hidden = true;
+    vaultInterface.style.display = "none";
+    lockScreen.hidden = false;
+    lockScreen.style.display = "";
+    toast("Vault locked", "success");
+  });
+
+  document.getElementById("export-vault-btn").addEventListener("click", function () {
+    if (!entriesCache.length) {
+      toast("Nothing to export", "info");
+      return;
+    }
+    if (!confirm("Export decrypted passwords as CSV? Keep the file offline and delete it when done.")) return;
+    var csv =
+      "site,username,password\n" +
+      entriesCache
+        .map(function (e) {
+          function q(s) {
+            return '"' + String(s).replace(/"/g, '""') + '"';
+          }
+          return q(e.site) + "," + q(e.user) + "," + q(e.pass);
+        })
+        .join("\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cybersuite-vault-export.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Exported — store securely", "success");
+  });
+
+  // Probe if vault already has entries (for hint text)
+  fetch("{{ url_for('password_manager.list_passwords') }}", {
+    headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+    credentials: "same-origin",
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var hint = document.getElementById("lock-hint");
+      var title = document.getElementById("lock-title");
+      if (Array.isArray(data) && data.length > 0) {
+        if (hint) hint.textContent = "Use the same master password you chose when you first filled this vault.";
+        if (title) title.textContent = "Unlock vault";
+      } else {
+        if (hint) hint.textContent = "First time? The password you enter now becomes your master key — remember it. We cannot recover it.";
+        if (title) title.textContent = "Create / unlock vault";
+      }
+    })
+    .catch(function () {});
+});
+</script>
+{% endblock %}

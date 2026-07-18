@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block header %}Admin · {{ user.username }}{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">{{ user.username }}</h3>
+      <p class="admin-page-sub">{{ user.email }} · id {{ user.id }}</p>
+    </div>
+    <a href="{{ url_for('admin.users') }}" class="admin-muted">← Back to users</a>
+  </div>
+
+  <div class="admin-detail-grid">
+    <section class="admin-panel">
+      <header class="admin-panel-head"><h4>Account</h4></header>
+      <div class="admin-panel-body">
+        <dl class="admin-kv">
+          <dt>Username</dt><dd>{{ user.username }}</dd>
+          <dt>Email</dt><dd>{{ user.email }}</dd>
+          <dt>Verified</dt>
+          <dd>{% if user.is_verified %}<span class="admin-pill admin-pill-ok">Yes</span>{% else %}<span class="admin-pill admin-pill-bad">No</span>{% endif %}</dd>
+          <dt>Admin</dt>
+          <dd>{% if user.is_admin %}<span class="admin-pill admin-pill-admin">Yes</span>{% else %}No{% endif %}</dd>
+          <dt>Status</dt>
+          <dd>{% if user.is_disabled %}<span class="admin-pill admin-pill-bad">Disabled</span>{% else %}<span class="admin-pill admin-pill-ok">Active</span>{% endif %}</dd>
+          <dt>Joined</dt><dd>{{ user.created_at | string | format_datetime if user.created_at else '—' }}</dd>
+          <dt>Vault rows</dt><dd>{{ vault_n }} <span class="admin-muted">(ciphertext only)</span></dd>
+          <dt>Short links</dt><dd>{{ shorts }}</dd>
+          <dt>Favorites</dt><dd>{{ favs|length }}</dd>
+        </dl>
+        <div class="admin-action-row">
+          <form method="POST" action="{{ url_for('admin.toggle_verified', user_id=user.id) }}">
+            <button type="submit" class="btn-primary admin-btn">{{ 'Unverify' if user.is_verified else 'Mark verified' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.toggle_admin', user_id=user.id) }}">
+            <button type="submit" class="btn-primary admin-btn admin-btn-secondary">{{ 'Remove admin' if user.is_admin else 'Make admin' }}</button>
+          </form>
+          {% if user.id != current_user.id %}
+          <form method="POST" action="{{ url_for('admin.toggle_disabled', user_id=user.id) }}">
+            <button type="submit" class="btn-primary admin-btn admin-btn-secondary">{{ 'Enable account' if user.is_disabled else 'Disable account' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete permanently?');">
+            <button type="submit" class="btn-primary admin-btn admin-btn-danger">Delete user</button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="admin-muted" style="margin:.85rem 0 0;font-size:.8rem">
+          Password reset: ask the user to use <strong>Forgot password</strong> on the login page (no secrets stored here).
+        </p>
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <header class="admin-panel-head"><h4>Favorites</h4></header>
+      <div class="admin-table-wrap">
+        {% if favs %}
+        <table class="admin-table">
+          <tbody>
+            {% for f in favs %}
+            <tr><td>{{ f.tool_name or f.tool_endpoint }}</td><td class="admin-muted">{{ f.tool_endpoint }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="admin-empty">No favorites.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Recent activity (50)</h4></header>
+    <div class="admin-table-wrap">
+      {% if logs %}
+      <table class="admin-table">
+        <thead><tr><th>Action</th><th>IP</th><th>When</th></tr></thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>{{ log.action }}</td>
+            <td class="admin-mono">{{ log.ip_address or '—' }}</td>
+            <td class="admin-time utc-time" data-utc="{{ log.timestamp.isoformat() }}Z">{{ log.timestamp }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="admin-empty">No logs for this user.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.utc-time').forEach(el => {
+  const t = el.getAttribute('data-utc'); if (!t) return;
+  const d = new Date(t); if (!isNaN(d)) el.textContent = d.toLocaleString();
+});
+</script>
+{% endblock %}

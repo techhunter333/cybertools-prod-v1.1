@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Delete Account{% endblock %}
+{% block header %}Delete Account{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper" style="max-width: 560px;">
+    <div style="text-align: center; margin-bottom: 1.25rem;">
+        <div style="font-size: 2.5rem; color: #ef4444; margin-bottom: 0.5rem;"><i class="fas fa-user-slash"></i></div>
+        <h2 style="margin: 0 0 0.4rem;">Delete your account</h2>
+        <p style="color: var(--text-muted); margin: 0; line-height: 1.55;">
+            This permanently removes your CyberSuite account, favorites, and activity history.
+            This cannot be undone.
+        </p>
+    </div>
+
+    <div class="delete-warn-box">
+        <strong><i class="fas fa-triangle-exclamation"></i> What will be deleted</strong>
+        <ul>
+            <li>Your username, email, and password hash</li>
+            <li>All favorites pinned to your account</li>
+            <li>Activity log entries for your user</li>
+            <li>Session access (you will be signed out)</li>
+        </ul>
+        <p class="delete-note">
+            Browser-only data (theme, recent tools list) stays in this browser until you clear site data.
+            Encrypted pastes/files you shared may expire on their own schedule and are not recovered by account deletion.
+        </p>
+    </div>
+
+    <form method="POST" class="delete-form" id="deleteAccountForm" autocomplete="off">
+        <div class="form-group">
+            <label for="password">Current password</label>
+            <input type="password" name="password" id="password" class="form-control" required placeholder="Enter your password" autocomplete="current-password">
+        </div>
+        <div class="form-group">
+            <label for="confirm_text">Type <code>DELETE</code> to confirm</label>
+            <input type="text" name="confirm_text" id="confirm_text" class="form-control" required placeholder="DELETE" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="form-group delete-check">
+            <label>
+                <input type="checkbox" name="understand" id="understand" required>
+                I understand this action is permanent and cannot be reversed.
+            </label>
+        </div>
+        <button type="submit" class="btn-danger-solid" id="deleteSubmit">
+            <i class="fas fa-trash"></i> Permanently delete account
+        </button>
+        <a href="{{ url_for('auth.profile') }}" class="btn-secondary delete-cancel">Cancel</a>
+    </form>
+</div>
+
+<style>
+  .delete-warn-box {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    border-left: 3px solid #ef4444;
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.5rem;
+    color: #991b1b;
+  }
+  html[data-theme="dark"] .delete-warn-box {
+    background: #3f0a0a;
+    border-color: #7f1d1d;
+    color: #fecaca;
+  }
+  .delete-warn-box ul {
+    margin: 0.5rem 0 0.75rem;
+    padding-left: 1.2rem;
+  }
+  .delete-warn-box li { margin-bottom: 0.3rem; }
+  .delete-note {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.95;
+    line-height: 1.5;
+  }
+  .delete-form .form-group { margin-bottom: 1rem; }
+  .delete-check label {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-weight: 500 !important;
+    cursor: pointer;
+    color: var(--text-main) !important;
+    line-height: 1.4;
+  }
+  .delete-check input { margin-top: 0.2rem; width: auto !important; }
+  .btn-danger-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: none;
+    border-radius: 10px;
+    background: #dc2626 !important;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 0.95rem;
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 0.65rem;
+  }
+  .btn-danger-solid:hover { background: #b91c1c !important; }
+  .delete-cancel {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-decoration: none !important;
+    padding: 0.75rem !important;
+  }
+  .delete-form code {
+    font-weight: 700;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: var(--canvas-soft);
+    border: 1px solid var(--border);
+  }
+</style>
+<script>
+document.getElementById('deleteAccountForm').addEventListener('submit', function (e) {
+  if (!confirm('Final confirmation: permanently delete your CyberSuite account?')) {
+    e.preventDefault();
+  }
+});
+</script>
+{% endblock %}

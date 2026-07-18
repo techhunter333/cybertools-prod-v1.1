@@ -1,0 +1,675 @@
+{% extends "base.html" %}
+{% block header %}Watermark Studio{% endblock %}
+{% block content %}
+<div class="tool-wrapper img-tool" style="max-width: 1040px;">
+  <div class="img-hero">
+    <div class="img-hero-icon"><i class="fas fa-copyright"></i></div>
+    <h2>Visual Watermark Studio</h2>
+    <p>Add text or logo watermarks — drag to position, export when ready.</p>
+  </div>
+
+  <div class="img-drop" id="drop-area">
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <button type="button" class="img-drop-btn" id="pick-file-btn">
+      <i class="fas fa-cloud-upload-alt"></i>
+      <strong>Choose or drop base image</strong>
+      <span>PNG, JPG, WEBP · client-side only</span>
+    </button>
+  </div>
+
+  <div id="editor-container" class="wm-editor" hidden>
+    <div class="wm-layout">
+      <!-- Controls -->
+      <aside class="wm-controls">
+        <section class="wm-panel">
+          <h3><i class="fas fa-font"></i> Text watermark</h3>
+          <div class="form-group">
+            <label for="wm-text">Text</label>
+            <input type="text" id="wm-text" class="form-control" value="© CONFIDENTIAL" maxlength="120">
+          </div>
+          <div class="wm-row-2">
+            <div class="form-group">
+              <label for="wm-color">Color</label>
+              <input type="color" id="wm-color" value="#ffffff" class="wm-color">
+            </div>
+            <div class="form-group">
+              <label for="wm-font">Font</label>
+              <select id="wm-font" class="form-control">
+                <option value="Arial">Arial</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Impact">Impact</option>
+              </select>
+            </div>
+          </div>
+          <div class="wm-slider">
+            <div class="wm-slider-head"><label for="wm-size">Size</label><span id="wm-size-val">60</span></div>
+            <input type="range" id="wm-size" min="10" max="200" value="60">
+          </div>
+          <div class="wm-slider">
+            <div class="wm-slider-head"><label for="wm-opacity">Opacity</label><span id="wm-opacity-val">50%</span></div>
+            <input type="range" id="wm-opacity" min="10" max="100" value="50">
+          </div>
+          <div class="wm-slider">
+            <div class="wm-slider-head"><label for="wm-rotate">Rotation</label><span id="wm-rotate-val">-30°</span></div>
+            <input type="range" id="wm-rotate" min="-180" max="180" value="-30">
+          </div>
+          <label class="wm-check">
+            <input type="checkbox" id="wm-tiled">
+            <span>Tile repeatedly</span>
+          </label>
+          <div class="form-group" style="margin-top:.85rem">
+            <label>Position presets</label>
+            <div class="operation-selector nt-seg nt-seg-wrap" id="wm-pos-presets" role="group" aria-label="Position">
+              <button type="button" class="op-btn" data-pos="tl">Top L</button>
+              <button type="button" class="op-btn" data-pos="tr">Top R</button>
+              <button type="button" class="op-btn" data-pos="c">Center</button>
+              <button type="button" class="op-btn" data-pos="bl">Bot L</button>
+              <button type="button" class="op-btn" data-pos="br">Bot R</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="wm-panel">
+          <h3><i class="fas fa-image"></i> Logo overlay</h3>
+          <div class="form-group">
+            <label for="logoInput">Logo file</label>
+            <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp" class="form-control">
+          </div>
+          <div class="wm-slider">
+            <div class="wm-slider-head"><label for="logo-size">Logo size</label><span id="logo-size-val">20%</span></div>
+            <input type="range" id="logo-size" min="5" max="100" value="20" disabled>
+          </div>
+          <div class="wm-slider">
+            <div class="wm-slider-head"><label for="logo-opacity">Logo opacity</label><span id="logo-opacity-val">80%</span></div>
+            <input type="range" id="logo-opacity" min="10" max="100" value="80" disabled>
+          </div>
+          <button type="button" id="clear-logo-btn" class="btn-secondary wm-full-btn" disabled>
+            <i class="fas fa-trash"></i> Remove logo
+          </button>
+        </section>
+      </aside>
+
+      <!-- Canvas column -->
+      <div class="wm-stage">
+        <div class="img-canvas-wrap wm-canvas-wrap">
+          <canvas id="main-canvas"></canvas>
+        </div>
+        <p class="img-tip">
+          <i class="fas fa-hand-pointer"></i>
+          Drag text or logo on the preview. Works with touch on mobile.
+        </p>
+        <div class="wm-footer-actions">
+          <button type="button" id="reset-btn" class="btn-secondary img-btn">
+            <i class="fas fa-image"></i> New image
+          </button>
+          <button type="button" id="download-btn" class="btn-primary img-btn img-btn-save">
+            <i class="fas fa-download"></i> Download
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="wm-error" class="alert error img-alert" style="display:none;" role="alert"></div>
+</div>
+
+<style>
+.img-tool .img-hero { text-align: center; margin-bottom: 1.35rem; }
+.img-hero-icon { font-size: 2.6rem; color: var(--accent); margin-bottom: 0.4rem; }
+.img-hero h2 { margin: 0; font-size: 1.65rem; color: var(--text-main); font-weight: 750; letter-spacing: -0.02em; }
+.img-hero p { margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.95rem; }
+
+.img-drop {
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  background: var(--bg-body);
+  margin-bottom: 1rem;
+  transition: border-color .15s, background .15s;
+}
+.img-drop.is-drag {
+  border-color: var(--ink, #0a0a0a);
+  background: var(--canvas-soft, rgba(0,0,0,.04));
+}
+.img-drop-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 2.25rem 1.25rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main);
+  font-family: inherit;
+}
+.img-drop-btn i { font-size: 2.25rem; color: var(--accent); margin-bottom: 0.35rem; }
+.img-drop-btn strong { font-size: 1.05rem; }
+.img-drop-btn span { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
+
+.wm-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.wm-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.wm-panel {
+  background: var(--bg-card, var(--canvas-elevated));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1rem 1.1rem;
+  box-shadow: none;
+}
+.wm-panel h3 {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.wm-panel .form-group { margin-bottom: 0.75rem; }
+.wm-panel .form-group label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 650;
+  margin-bottom: 0.35rem;
+  color: var(--text-main);
+}
+.wm-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.wm-color {
+  width: 100%;
+  height: 42px;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-body);
+  cursor: pointer;
+}
+.wm-slider { margin-bottom: 0.75rem; }
+.wm-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-main);
+}
+.wm-slider-head label { margin: 0; }
+.wm-slider-head span {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 2.75rem;
+  text-align: right;
+}
+.wm-slider input[type="range"] {
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  accent-color: #0a0a0a;
+  cursor: pointer;
+}
+html[data-theme="dark"] .wm-slider input[type="range"] {
+  accent-color: #ffffff;
+}
+.wm-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  margin: 0.25rem 0 0;
+  user-select: none;
+}
+.wm-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #0a0a0a;
+  flex-shrink: 0;
+}
+html[data-theme="dark"] .wm-check input { accent-color: #ffffff; }
+
+.wm-full-btn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0.65rem 0.85rem !important;
+  border-radius: 10px !important;
+}
+.wm-full-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.wm-stage { min-width: 0; }
+.wm-canvas-wrap {
+  height: min(62vh, 520px);
+  min-height: 220px;
+  background: #18181b;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+  touch-action: none;
+}
+#main-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  box-shadow: 0 4px 24px rgba(0,0,0,.35);
+  cursor: grab;
+  touch-action: none;
+}
+#main-canvas.is-dragging { cursor: grabbing; }
+
+.img-tip {
+  margin: 0.65rem 0 0.85rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  line-height: 1.45;
+}
+.wm-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.img-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: auto !important;
+  min-width: 8.5rem;
+  flex: 1 1 auto;
+  padding: 0.7rem 1rem !important;
+  border-radius: 10px !important;
+  font-weight: 650 !important;
+  font-size: 0.88rem !important;
+}
+.img-btn-save {
+  background: #0a0a0a !important;
+  color: #fafafa !important;
+  border-color: #0a0a0a !important;
+}
+html[data-theme="dark"] .img-btn-save {
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+  border-color: #ffffff !important;
+}
+.img-alert { margin-top: 0.85rem; }
+
+@media (max-width: 900px) {
+  .img-hero h2 { font-size: 1.35rem; }
+  .wm-layout {
+    grid-template-columns: 1fr;
+  }
+  /* Preview first on mobile for faster editing */
+  .wm-stage { order: 1; }
+  .wm-controls { order: 2; }
+  .wm-canvas-wrap {
+    height: min(48vh, 360px);
+    min-height: 200px;
+  }
+  .wm-footer-actions {
+    flex-direction: column;
+  }
+  .img-btn { width: 100% !important; min-width: 0; }
+  .wm-row-2 { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var fileInput = document.getElementById("fileInput");
+  var logoInput = document.getElementById("logoInput");
+  var canvas = document.getElementById("main-canvas");
+  var ctx = canvas.getContext("2d");
+  var dropArea = document.getElementById("drop-area");
+  var pickBtn = document.getElementById("pick-file-btn");
+  var editor = document.getElementById("editor-container");
+  var errEl = document.getElementById("wm-error");
+
+  var wmText = document.getElementById("wm-text");
+  var wmOpacity = document.getElementById("wm-opacity");
+  var wmSize = document.getElementById("wm-size");
+  var wmColor = document.getElementById("wm-color");
+  var wmFont = document.getElementById("wm-font");
+  var wmRotate = document.getElementById("wm-rotate");
+  var wmTiled = document.getElementById("wm-tiled");
+  var logoSize = document.getElementById("logo-size");
+  var logoOpacity = document.getElementById("logo-opacity");
+  var clearLogoBtn = document.getElementById("clear-logo-btn");
+  var resetBtn = document.getElementById("reset-btn");
+  var downloadBtn = document.getElementById("download-btn");
+
+  var elSizeVal = document.getElementById("wm-size-val");
+  var elOpVal = document.getElementById("wm-opacity-val");
+  var elRotVal = document.getElementById("wm-rotate-val");
+  var elLogoSizeVal = document.getElementById("logo-size-val");
+  var elLogoOpVal = document.getElementById("logo-opacity-val");
+
+  var baseImg = new Image();
+  var logoImg = null;
+  var textX = 50, textY = 50;
+  var logoX = 50, logoY = 50;
+  var isDraggingText = false;
+  var isDraggingLogo = false;
+  var hasImage = false;
+
+  function toast(msg, type) {
+    if (window.CyberToast) {
+      if (type === "error" && CyberToast.error) return CyberToast.error(msg);
+      if (CyberToast.success) return CyberToast.success(msg);
+    }
+  }
+  function showErr(msg) {
+    errEl.textContent = msg || "";
+    errEl.style.display = msg ? "block" : "none";
+  }
+
+  function syncLabels() {
+    elSizeVal.textContent = wmSize.value;
+    elOpVal.textContent = wmOpacity.value + "%";
+    elRotVal.textContent = wmRotate.value + "°";
+    elLogoSizeVal.textContent = logoSize.value + "%";
+    elLogoOpVal.textContent = logoOpacity.value + "%";
+  }
+
+  function openBaseFile(file) {
+    if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+      showErr("Please choose a valid image file.");
+      toast("Invalid image", "error");
+      return;
+    }
+    showErr("");
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      baseImg = new Image();
+      baseImg.onload = function () {
+        dropArea.style.display = "none";
+        editor.hidden = false;
+        canvas.width = baseImg.width;
+        canvas.height = baseImg.height;
+        textX = canvas.width / 2;
+        textY = canvas.height / 2;
+        logoX = canvas.width / 2;
+        logoY = canvas.height / 2;
+        hasImage = true;
+        draw();
+        toast("Image loaded", "success");
+      };
+      baseImg.onerror = function () {
+        showErr("Could not load that image.");
+        toast("Load failed", "error");
+      };
+      baseImg.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  pickBtn.addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function (e) {
+    if (e.target.files && e.target.files[0]) openBaseFile(e.target.files[0]);
+  });
+
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dropArea.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropArea.classList.add("is-drag");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dropArea.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropArea.classList.remove("is-drag");
+    });
+  });
+  dropArea.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) openBaseFile(f);
+  });
+
+  logoInput.addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      var img = new Image();
+      img.onload = function () {
+        logoImg = img;
+        logoSize.disabled = false;
+        logoOpacity.disabled = false;
+        clearLogoBtn.disabled = false;
+        draw();
+        toast("Logo added", "success");
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  clearLogoBtn.addEventListener("click", function () {
+    logoImg = null;
+    logoInput.value = "";
+    logoSize.disabled = true;
+    logoOpacity.disabled = true;
+    clearLogoBtn.disabled = true;
+    draw();
+  });
+
+  function draw() {
+    if (!hasImage) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(baseImg, 0, 0);
+
+    if (logoImg) {
+      var scale = parseInt(logoSize.value, 10) / 100;
+      var opacity = parseInt(logoOpacity.value, 10) / 100;
+      var w = logoImg.width * scale;
+      var h = logoImg.height * scale;
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(logoImg, logoX - w / 2, logoY - h / 2, w, h);
+      ctx.restore();
+    }
+
+    var text = wmText.value.trim();
+    if (text) {
+      var size = parseInt(wmSize.value, 10);
+      var tOpacity = parseInt(wmOpacity.value, 10) / 100;
+      var angle = (parseInt(wmRotate.value, 10) * Math.PI) / 180;
+      ctx.font = "bold " + size + "px " + wmFont.value;
+      ctx.fillStyle = wmColor.value;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+
+      if (wmTiled.checked) {
+        var spacing = size * 3;
+        ctx.save();
+        ctx.globalAlpha = tOpacity;
+        for (var x = spacing / 2; x < canvas.width; x += spacing) {
+          for (var y = spacing / 2; y < canvas.height; y += spacing) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.globalAlpha = tOpacity;
+        ctx.translate(textX, textY);
+        ctx.rotate(angle);
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      }
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+  }
+
+  function onControlChange() {
+    syncLabels();
+    draw();
+  }
+  [wmText, wmOpacity, wmSize, wmColor, wmFont, wmRotate, wmTiled, logoSize, logoOpacity].forEach(function (el) {
+    el.addEventListener("input", onControlChange);
+    el.addEventListener("change", onControlChange);
+  });
+  syncLabels();
+
+  function getPos(evt) {
+    var rect = canvas.getBoundingClientRect();
+    var clientX = evt.clientX;
+    var clientY = evt.clientY;
+    if (evt.touches && evt.touches[0]) {
+      clientX = evt.touches[0].clientX;
+      clientY = evt.touches[0].clientY;
+    } else if (evt.changedTouches && evt.changedTouches[0]) {
+      clientX = evt.changedTouches[0].clientX;
+      clientY = evt.changedTouches[0].clientY;
+    }
+    var scaleX = canvas.width / rect.width;
+    var scaleY = canvas.height / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  }
+
+  function startDrag(e) {
+    if (!hasImage) return;
+    if (e.type === "mousedown" && e.button !== 0) return;
+    var pos = getPos(e);
+    if (logoImg) {
+      var w = logoImg.width * (parseInt(logoSize.value, 10) / 100);
+      var h = logoImg.height * (parseInt(logoSize.value, 10) / 100);
+      if (pos.x > logoX - w / 2 && pos.x < logoX + w / 2 && pos.y > logoY - h / 2 && pos.y < logoY + h / 2) {
+        isDraggingLogo = true;
+        canvas.classList.add("is-dragging");
+        e.preventDefault();
+        return;
+      }
+    }
+    if (!wmTiled.checked) {
+      isDraggingText = true;
+      canvas.classList.add("is-dragging");
+      e.preventDefault();
+    }
+  }
+  function moveDrag(e) {
+    if (!isDraggingLogo && !isDraggingText) return;
+    e.preventDefault();
+    var pos = getPos(e);
+    if (isDraggingLogo) {
+      logoX = pos.x;
+      logoY = pos.y;
+      draw();
+    } else if (isDraggingText) {
+      textX = pos.x;
+      textY = pos.y;
+      draw();
+    }
+  }
+  function endDrag() {
+    isDraggingText = false;
+    isDraggingLogo = false;
+    canvas.classList.remove("is-dragging");
+  }
+
+  canvas.addEventListener("mousedown", startDrag);
+  canvas.addEventListener("mousemove", moveDrag);
+  window.addEventListener("mouseup", endDrag);
+  canvas.addEventListener("mouseleave", endDrag);
+  canvas.addEventListener("touchstart", startDrag, { passive: false });
+  canvas.addEventListener("touchmove", moveDrag, { passive: false });
+  canvas.addEventListener("touchend", endDrag);
+  canvas.addEventListener("touchcancel", endDrag);
+
+  var posBox = document.getElementById("wm-pos-presets");
+  if (posBox) {
+    posBox.addEventListener("click", function (e) {
+      var b = e.target.closest(".op-btn");
+      if (!b || !hasImage) return;
+      var pos = b.getAttribute("data-pos");
+      var pad = Math.min(canvas.width, canvas.height) * 0.08;
+      var map = {
+        tl: [pad, pad],
+        tr: [canvas.width - pad, pad],
+        c: [canvas.width / 2, canvas.height / 2],
+        bl: [pad, canvas.height - pad],
+        br: [canvas.width - pad, canvas.height - pad],
+      };
+      var xy = map[pos] || map.c;
+      if (!wmTiled.checked) {
+        textX = xy[0];
+        textY = xy[1];
+      }
+      if (logoImg) {
+        logoX = xy[0];
+        logoY = xy[1];
+      }
+      posBox.querySelectorAll(".op-btn").forEach(function (x) {
+        x.classList.remove("active");
+      });
+      b.classList.add("active");
+      draw();
+      toast("Position set", "success");
+    });
+  }
+
+  resetBtn.addEventListener("click", function () {
+    hasImage = false;
+    logoImg = null;
+    logoInput.value = "";
+    logoSize.disabled = true;
+    logoOpacity.disabled = true;
+    clearLogoBtn.disabled = true;
+    fileInput.value = "";
+    editor.hidden = true;
+    dropArea.style.display = "";
+    showErr("");
+  });
+
+  downloadBtn.addEventListener("click", function () {
+    if (!hasImage) return;
+    var link = document.createElement("a");
+    link.download = "watermarked.jpg";
+    link.href = canvas.toDataURL("image/jpeg", 0.95);
+    link.click();
+    toast("Download started", "success");
+  });
+});
+</script>
+{% endblock %}

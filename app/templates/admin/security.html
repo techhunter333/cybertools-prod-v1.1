@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block header %}Admin · Security{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Security overview</h3>
+      <p class="admin-page-sub">Admins, account state, and fail-like activity</p>
+    </div>
+  </div>
+
+  <div class="admin-stats admin-stats-4">
+    <div class="admin-stat"><div class="stat-value">{{ admin_n }}</div><div class="stat-label">Admins</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ unverified }}</div><div class="stat-label">Unverified</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ disabled }}</div><div class="stat-label">Disabled</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ fail_rows|length }}</div><div class="stat-label">Recent fail-like</div></div>
+  </div>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Admin accounts</h4></header>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>User</th><th>Email</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in admins %}
+          <tr>
+            <td><a href="{{ url_for('admin.user_detail', user_id=a.id) }}">{{ a.username }}</a></td>
+            <td class="admin-email">{{ a.email }}</td>
+            <td>{% if a.is_disabled %}<span class="admin-pill admin-pill-bad">Disabled</span>{% else %}<span class="admin-pill admin-pill-ok">Active</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Fail / denied / invalid logs (latest 30)</h4></header>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>User</th><th>Action</th><th>IP</th><th>When</th></tr></thead>
+        <tbody>
+          {% for log, u in fail_rows %}
+          <tr>
+            <td>{% if u %}<a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.username }}</a>{% else %}#{{ log.user_id }}{% endif %}</td>
+            <td>{{ log.action }}</td>
+            <td class="admin-mono">{{ log.ip_address or '—' }}</td>
+            <td class="admin-time">{{ log.timestamp }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="admin-empty">No matching logs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

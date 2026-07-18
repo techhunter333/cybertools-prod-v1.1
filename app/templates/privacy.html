@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+{% block header %}Privacy Policy{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper doc-wrapper">
+    <div class="doc-header">
+        <div class="doc-hero-icon" aria-hidden="true"><i class="fas fa-user-shield"></i></div>
+        <h1>Privacy Policy</h1>
+        <p class="doc-meta"><strong>Effective date:</strong> January 1, 2026 · <strong>Version:</strong> 3.0</p>
+        <p class="doc-lead">How CyberSuite collects, uses, stores, and protects information—and what stays on your device.</p>
+    </div>
+
+    <nav class="toc" aria-label="Privacy sections">
+        <strong>Contents</strong>
+        <a href="#scope">Scope</a>
+        <a href="#collect">What we collect</a>
+        <a href="#client">Client-side data</a>
+        <a href="#use">How we use data</a>
+        <a href="#share">Sharing</a>
+        <a href="#retention">Retention</a>
+        <a href="#rights">Your rights</a>
+        <a href="#security">Security</a>
+        <a href="#cookies">Cookies</a>
+        <a href="#children">Children</a>
+        <a href="#changes">Changes</a>
+        <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="legal-text">
+        <p id="scope">
+            At CyberSuite (“we”, “us”, “our”), privacy is a product requirement—not only a legal checkbox.
+            This Policy explains practices for the CyberSuite website, dashboard, and tools operated in connection with
+            the service. By using CyberSuite you acknowledge this Policy together with our
+            <a href="{{ url_for('main.terms_of_service') }}">Terms of Service</a>.
+        </p>
+
+        <h3 id="collect">1. Information we collect</h3>
+
+        <h4>1.1 Account &amp; identity data (server-stored)</h4>
+        <p>When you register or sign in we may process:</p>
+        <ul>
+            <li><strong>Username and email</strong> — authentication, recovery, and service messages.</li>
+            <li><strong>Password hash</strong> — stored using a modern one-way hash (e.g. PBKDF2). We do not store plaintext passwords and cannot “look up” your password.</li>
+            <li><strong>OAuth profile basics</strong> — if you use Google sign-in, we receive identity attributes Google provides (typically email and basic profile fields) under Google’s terms and your consent to that flow.</li>
+            <li><strong>Admin flags / roles</strong> — for authorized operators only.</li>
+            <li><strong>Account timestamps</strong> — such as creation time for operational integrity.</li>
+        </ul>
+
+        <h4>1.2 Operational &amp; security logs (server-stored)</h4>
+        <ul>
+            <li><strong>Activity log entries</strong> — high-level actions (e.g. login, logout, profile update) with IP address and timestamp, visible to you in Activity Log and exportable as CSV.</li>
+            <li><strong>Session data</strong> — session cookies to keep you signed in; sessions are oriented around security policies including midnight IST boundaries described in-product.</li>
+            <li><strong>Rate-limit / abuse signals</strong> — temporary counters to protect auth and APIs from brute force or automation abuse.</li>
+            <li><strong>Site visit aggregates</strong> — approximate visit counts for public stats (IP-oriented de-duplication may apply for daily uniqueness).</li>
+        </ul>
+
+        <h4>1.3 Content you choose to store on servers</h4>
+        <ul>
+            <li><strong>Favorites</strong> — tool endpoint + display name you star.</li>
+            <li><strong>Contact messages</strong> — name, email, message body when you use Contact.</li>
+            <li><strong>Newsletter email</strong> — if you subscribe in the footer.</li>
+            <li><strong>Secure Pastebin / File Share payloads</strong> — stored as encrypted or operational blobs according to tool design; sharing links may embed key material in client-only URL fragments so the server never receives the decrypt key via normal browser navigation.</li>
+        </ul>
+
+        <h4>1.4 Indicators submitted to intel tools</h4>
+        <p>
+            When you use <strong>Threat Lookup</strong> (and similar networked tools), the indicator you enter
+            (IP, URL, domain, or file hash) is transmitted to third-party threat intelligence providers so we can
+            return a report. Do not submit indicators you are not allowed to query under your organization’s policy.
+        </p>
+
+        <h3 id="client">2. Data that stays on your device</h3>
+        <div class="legal-callout">
+            <strong>Client-side crypto tools</strong> (including CryptoGuard AES-GCM, many hashing/encoding utilities,
+            steganography encryption, password generation/strength UI, and related Web Crypto flows) process secrets in
+            the browser. Plaintext keys/messages for those tools are not intended to be uploaded as part of the crypto operation.
+        </div>
+        <ul>
+            <li><strong>localStorage</strong> — theme mode, sidebar collapse, onboarding dismissal, recently used tools, and lightweight local open counts (product UX only; not sold as advertising profiles).</li>
+            <li><strong>Browser memory</strong> — ephemeral tool inputs while a tab is open until you clear or navigate away.</li>
+            <li><strong>Downloaded files</strong> — encrypted outputs or images you save remain under your filesystem control.</li>
+        </ul>
+        <p>We encourage using the in-tool <strong>Clear</strong> action after handling sensitive material on shared devices.</p>
+
+        <h3 id="use">3. How we use information</h3>
+        <ul>
+            <li>Provide authentication, preferences, favorites, and activity history.</li>
+            <li>Operate tools you request (including server-side routing for networked utilities).</li>
+            <li>Secure the service (rate limits, abuse investigation, incident response).</li>
+            <li>Respond to contact/support messages.</li>
+            <li>Improve reliability and UX of the product (including aggregated visit stats).</li>
+            <li>Comply with law and enforce Terms when required.</li>
+        </ul>
+        <p>We do <strong>not</strong> sell your personal information.</p>
+
+        <h3 id="share">4. Sharing &amp; third parties</h3>
+        <ul>
+            <li><strong>Threat intelligence vendors</strong> — receive indicators you submit in Threat Lookup.</li>
+            <li><strong>OAuth provider (Google)</strong> — identity verification if you choose Google login.</li>
+            <li><strong>Hosting / infrastructure</strong> — servers, databases, and email delivery providers that process data solely to run the service under contractual/operational necessity.</li>
+            <li><strong>Legal requests</strong> — if compelled by valid legal process, we may disclose account/log data we actually hold (we cannot decrypt client-only secrets we never received).</li>
+        </ul>
+
+        <h3 id="retention">5. Retention &amp; deletion</h3>
+        <ul>
+            <li><strong>Account data</strong> — retained while the account remains active.</li>
+            <li><strong>Activity logs</strong> — retained for security and user visibility; practical export covers recent history (e.g. last 1,000 events via CSV export).</li>
+            <li><strong>Ephemeral shares</strong> — paste/file share items may auto-expire based on tool settings and purge jobs.</li>
+            <li><strong>Local browser data</strong> — retained until you clear site data in your browser.</li>
+        </ul>
+        <p>To request account deletion or a privacy inquiry, contact us using the details below. We may need to verify control of the account email.</p>
+
+        <h3 id="rights">6. Your choices &amp; rights</h3>
+        <ul>
+            <li>Access activity via Activity Log and CSV export.</li>
+            <li>Update profile fields available in Profile.</li>
+            <li>Remove favorites at any time.</li>
+            <li>Clear localStorage / cookies in browser settings.</li>
+            <li>Opt out of newsletter by not subscribing or contacting support to remove a subscription email.</li>
+            <li>Depending on your jurisdiction, you may have rights to access, correct, delete, or restrict processing of personal data we hold—contact us to exercise them.</li>
+        </ul>
+
+        <h3 id="security">7. Security measures</h3>
+        <ul>
+            <li>HTTPS / TLS in production deployments; secure cookie flags as configured.</li>
+            <li>Password hashing; session authentication via Flask-Login style sessions.</li>
+            <li>Rate limiting on authentication endpoints.</li>
+            <li>Security response headers (e.g. frame options, content-type nosniff).</li>
+            <li>Defense-in-depth product design favoring client-side crypto for secrets.</li>
+        </ul>
+        <p>No method of transmission or storage is 100% secure. You are responsible for passphrase strength and endpoint security of your devices.</p>
+
+        <h3 id="cookies">8. Cookies &amp; similar technologies</h3>
+        <ul>
+            <li><strong>Session cookie</strong> — required for login sessions.</li>
+            <li><strong>localStorage</strong> — theme, UI preferences, recent tools, onboarding state, local analytics counters.</li>
+            <li><strong>Service worker cache</strong> — may cache static assets for performance/offline shell (PWA).</li>
+        </ul>
+
+        <h3 id="children">9. Children’s privacy</h3>
+        <p>
+            CyberSuite is not directed at children under 13 (or the minimum age required in your jurisdiction).
+            If you believe we have collected personal data from a child, contact us for deletion.
+        </p>
+
+        <h3 id="international">10. International processing</h3>
+        <p>
+            Servers may be located in jurisdictions different from yours (including India and/or your host provider’s region).
+            By using the service you understand your information may be processed in those locations subject to this Policy and applicable law.
+        </p>
+
+        <h3 id="changes">11. Changes to this Policy</h3>
+        <p>
+            We may update this Policy to reflect product or legal changes. The “Effective date” / version above will change when we do.
+            Continued use after updates constitutes acceptance of the revised Policy where permitted by law.
+        </p>
+
+        <h3 id="contact">12. Contact</h3>
+        <div class="contact-box">
+            <strong>Privacy / legal:</strong> legal@cybersuite.io<br>
+            <strong>Support:</strong> support@cybersuite.in<br>
+            <strong>In-app:</strong> <a href="{{ url_for('main.contact') }}">Contact form</a><br>
+            <strong>Mailing (general):</strong> CyberSuite Security Labs, Gujarat, India
+        </div>
+    </div>
+</div>
+
+{% include "partials/doc_styles.html" %}
+{% endblock %}

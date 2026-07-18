@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block header %}Admin · Health{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Health &amp; maintenance</h3>
+      <p class="admin-page-sub">App version {{ version }}</p>
+    </div>
+    <a href="{{ url_for('admin.content') }}" class="btn-primary admin-btn admin-btn-secondary">Content cleanup →</a>
+  </div>
+
+  <div class="admin-stats admin-stats-4">
+    <div class="admin-stat">
+      <div class="stat-value">{{ cpu }}%</div>
+      <div class="stat-label">CPU</div>
+      <div class="admin-meter"><div class="admin-meter-fill admin-meter-cpu" style="width:{{ cpu }}%"></div></div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value">{{ ram }}%</div>
+      <div class="stat-label">RAM ({{ ram_used }} / {{ ram_total }})</div>
+      <div class="admin-meter"><div class="admin-meter-fill admin-meter-ram" style="width:{{ ram }}%"></div></div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value">{{ disk_percent }}%</div>
+      <div class="stat-label">Disk ({{ disk_used }} / {{ disk_total }})</div>
+      <div class="admin-meter"><div class="admin-meter-fill" style="width:{{ disk_percent }}%;background:#f59e0b"></div></div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value" style="font-size:1.2rem!important">{{ db_size }}</div>
+      <div class="stat-label">Database size</div>
+    </div>
+  </div>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Storage &amp; counts</h4></header>
+    <div class="admin-panel-body">
+      <dl class="admin-kv">
+        <dt>Encrypted uploads</dt><dd>{{ upload_size }}</dd>
+        <dt>Pastes</dt><dd>{{ paste_count }}</dd>
+        <dt>Shared files</dt><dd>{{ file_count }}</dd>
+        <dt>Short links</dt><dd>{{ short_count }}</dd>
+        <dt>Vault ciphertext rows</dt><dd>{{ vault_count }}</dd>
+        <dt>Host boot</dt><dd>{{ boot or '—' }}</dd>
+      </dl>
+      <p class="admin-muted" style="margin:1rem 0 0;font-size:.85rem">
+        Use <strong>Content → Purge expired</strong> to remove expired pastes/files and free disk.
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

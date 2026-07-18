@@ -1,0 +1,437 @@
+from flask import Flask, render_template, url_for, request
+from dotenv import load_dotenv
+import os
+from .extensions import db, login_manager, limiter, mail, socketio
+from .models import User
+from flask_dance.contrib.google import make_google_blueprint, google
+from datetime import timedelta
+from werkzeug.middleware.proxy_fix import ProxyFix # [CRITICAL FOR PROD]
+
+def create_app():
+    app = Flask(__name__)
+
+    # --- PRODUCTION SECURITY ---
+    # [IMPORTANT] Remove insecure transport override for production
+    # os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
+    os.environ['OAUTHLIB_RELAX_TOKEN_SCOPE'] = '1'
+
+    # Load .env
+    basedir = os.path.abspath(os.path.dirname(__file__))
+    root_dir = os.path.dirname(basedir)
+    dotenv_path = os.path.join(root_dir, '.env')
+
+    if os.path.exists(dotenv_path):
+        load_dotenv(dotenv_path)
+    # Local overrides (not for production): .env.local
+    local_env = os.path.join(root_dir, ".env.local")
+    if os.path.exists(local_env):
+        load_dotenv(local_env, override=True)
+
+    # Local UI preview: SQLite + HTTP cookies (set USE_SQLITE_LOCAL=1 in .env.local)
+    use_sqlite_local = os.getenv("USE_SQLITE_LOCAL", "").strip() in ("1", "true", "True", "yes")
+    database_url = os.getenv("DATABASE_URL") or ""
+    if use_sqlite_local:
+        instance_dir = os.path.join(root_dir, "instance")
+        os.makedirs(instance_dir, exist_ok=True)
+        sqlite_path = os.path.join(instance_dir, "cybersuite_local.db").replace("\\", "/")
+        database_url = f"sqlite:///{sqlite_path}"
+
+    is_local = use_sqlite_local or os.getenv("FLASK_ENV") == "development"
+    cookie_secure = (
+        False
+        if is_local
+        else (os.getenv("SESSION_COOKIE_SECURE", "True") in ("1", "true", "True", "yes"))
+    )
+
+    # --- CONFIGURATION ---
+    app.config.from_mapping(
+        SECRET_KEY=os.getenv("SECRET_KEY") or "dev-only-change-me-local",
+        SQLALCHEMY_DATABASE_URI=database_url,
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+
+        SESSION_PERMANENT=True,
+        PERMANENT_SESSION_LIFETIME=86400,
+
+        # MySQL pool options only apply to MySQL URLs
+        SQLALCHEMY_ENGINE_OPTIONS=(
+            {
+                "pool_recycle": 280,
+                "pool_pre_ping": True,
+            }
+            if database_url.startswith("mysql")
+            else {}
+        ),
+
+        # API Keys
+        VIRUSTOTAL_API_KEY=os.getenv("VIRUSTOTAL_API_KEY"),
+        ABUSEIPDB_API_KEY=os.getenv("ABUSEIPDB_API_KEY"),
+
+        # Email Configuration
+        MAIL_SERVER=os.getenv("MAIL_SERVER"),
+        MAIL_PORT=int(os.getenv("MAIL_PORT") or 587),
+        MAIL_USE_TLS=os.getenv("MAIL_USE_TLS") == "True",
+        MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
+        MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
+        MAIL_DEFAULT_SENDER=os.getenv("MAIL_USERNAME"),
+
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=cookie_secure,
+        MAX_CONTENT_LENGTH=100 * 1024 * 1024,
+        DEBUG=is_local,
+    )
+
+    # [CRITICAL] Fix for HTTPS on PythonAnywhere/Nginx
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+    # Inject Security Headers & Visitor Tracking Cookie
+    @app.after_request
+    def add_security_headers(response):
+        # 1. Security Headers
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-XSS-Protection'] = '1; mode=block'
+        # HSTS on real HTTPS hosts (skip local/dev)
+        if not is_local and cookie_secure:
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+
+
+        return response
+
+
+    @app.after_request
+    def set_session_expiry(response):
+        # Calculate seconds until Midnight IST
+        from datetime import datetime, timedelta
+        from flask_login import current_user
+        now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
+        midnight_ist = (now_ist + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        seconds_until_midnight = int((midnight_ist - now_ist).total_seconds())
+
+        # If the user is logged in, update the session cookie expiration
+        if current_user.is_authenticated:
+            # We can't easily modify the 'session' cookie directly here without complex logic,
+            # BUT since we have the 'enforce_midnight_logout' middleware,
+            # we don't strictly need the cookie to die at midnight.
+            # We just need it to survive the browser close.
+            pass
+
+        return response
+
+
+
+
+
+    # --- INITIALIZE EXTENSIONS ---
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = 'auth.login'
+    login_manager.login_message = "Please log in to access this page."
+    login_manager.login_message_category = "error"
+    mail.init_app(app)
+    limiter.init_app(app)
+    # socketio.init_app(app) # Uncomment if using WebSockets (Secure Messenger)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        """Return JSON for AJAX/API calls so clients never parse an HTML login page as JSON."""
+        from flask import request, jsonify, redirect, url_for
+
+        path = request.path or ""
+        # API-style endpoints that must never return an HTML login page
+        api_suffixes = (
+            "/shorten",
+            "/query",
+            "/scan",
+            "/trace",
+            "/crack",
+            "/lookup",
+            "/get-feed",
+            "/api/create",
+            "/api/list",
+            "/api/add",
+            "/api/update",
+            "/api/upload",
+        )
+        wants_json = (
+            request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or (request.accept_mimetypes.best and "application/json" in str(request.accept_mimetypes.best))
+            or request.is_json
+            or (request.content_type or "").startswith("application/json")
+            or "/api/" in path
+            or any(path.endswith(s) for s in api_suffixes)
+        )
+        if wants_json:
+            return jsonify({"error": "Please log in to continue.", "login_required": True}), 401
+        return redirect(url_for("auth.login", next=request.url))
+
+    # --- REGISTER BLUEPRINTS ---
+    from .routes.auth import bp as auth_bp
+    from .routes.admin import bp as admin_bp
+    from .routes.main import bp as main_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(main_bp)
+
+    # Ensure admin-related columns/tables exist on older SQLite DBs
+    try:
+        with app.app_context():
+            from .routes.admin import ensure_admin_schema
+            ensure_admin_schema()
+    except Exception as _schema_err:
+        app.logger.warning("admin schema ensure on boot: %s", _schema_err)
+
+    # Tools
+    from .tools.cipher_tool import bp as cipher_tool_bp
+    from .tools.cryptoguard import bp as cryptoguard_bp
+    from .tools.password_strength import bp as password_strength_bp
+    from .tools.password_generator import bp as password_generator_bp
+    from .tools.encoder_decoder import bp as encoder_decoder_bp
+    from .tools.steganography import bp as steganography_bp
+    from .tools.pastebin import bp as pastebin_bp
+    from .tools.redirect_checker import bp as redirect_checker_bp
+    from .tools.threat_lookup import bp as threat_lookup_bp
+    from .tools.threat_news import bp as threat_news_bp
+    from .tools.file_encryptor import bp as file_encryptor_bp
+    from .tools.digital_signature import bp as digital_signature_bp
+    from .tools.hashing_utility import bp as hashing_utility_bp
+    from .tools.hash_cracker import bp as hash_cracker_bp
+    from .tools.qr_generator import bp as qr_generator_bp
+    from .tools.url_shortener import bp as url_shortener_bp
+    from .tools.file_share import bp as file_share_bp
+    from .tools.subnet_calc import bp as subnet_calc_bp
+    from .tools.metadata_tool import bp as metadata_tool_bp
+    from .tools.whois_lookup import bp as whois_lookup_bp
+    from .tools.sqli_scanner import bp as sqli_scanner_bp
+    from .tools.jwt_debugger import bp as jwt_debugger_bp
+    from .tools.image_redactor import bp as redactor_bp
+    from .tools.watermark_tool import bp as watermark_bp
+    from .tools.password_manager import bp as pw_manager_bp
+    from .tools.totp_generator import bp as totp_generator_bp
+    from .tools.regex_tester import bp as regex_tester_bp
+    from .tools.text_diff import bp as text_diff_bp
+    from .tools.cert_decoder import bp as cert_decoder_bp
+    from .tools.uuid_generator import bp as uuid_generator_bp
+    from .tools.secret_note import bp as secret_note_bp
+    from .tools.base64_file import bp as base64_file_bp
+    from .tools.cron_explainer import bp as cron_explainer_bp
+    from .tools.json_formatter import bp as json_formatter_bp
+    from .tools.pwned_check import bp as pwned_check_bp
+    from .tools.ssh_fingerprint import bp as ssh_fingerprint_bp
+    from .tools.contrast_checker import bp as contrast_checker_bp
+
+    app.register_blueprint(cipher_tool_bp)
+    app.register_blueprint(cryptoguard_bp)
+    app.register_blueprint(password_strength_bp)
+    app.register_blueprint(password_generator_bp)
+    app.register_blueprint(encoder_decoder_bp)
+    app.register_blueprint(steganography_bp)
+    app.register_blueprint(pastebin_bp)
+    app.register_blueprint(redirect_checker_bp)
+    app.register_blueprint(threat_lookup_bp)
+    app.register_blueprint(threat_news_bp)
+    app.register_blueprint(file_encryptor_bp)
+    app.register_blueprint(digital_signature_bp)
+    app.register_blueprint(hashing_utility_bp)
+    app.register_blueprint(hash_cracker_bp)
+    app.register_blueprint(qr_generator_bp)
+    app.register_blueprint(url_shortener_bp)
+    app.register_blueprint(file_share_bp)
+    app.register_blueprint(subnet_calc_bp)
+    app.register_blueprint(metadata_tool_bp)
+    app.register_blueprint(whois_lookup_bp)
+    app.register_blueprint(sqli_scanner_bp)
+    app.register_blueprint(jwt_debugger_bp)
+    app.register_blueprint(redactor_bp)
+    app.register_blueprint(watermark_bp)
+    app.register_blueprint(pw_manager_bp)
+    app.register_blueprint(totp_generator_bp)
+    app.register_blueprint(regex_tester_bp)
+    app.register_blueprint(text_diff_bp)
+    app.register_blueprint(cert_decoder_bp)
+    app.register_blueprint(uuid_generator_bp)
+    app.register_blueprint(secret_note_bp)
+    app.register_blueprint(base64_file_bp)
+    app.register_blueprint(cron_explainer_bp)
+    app.register_blueprint(json_formatter_bp)
+    app.register_blueprint(pwned_check_bp)
+    app.register_blueprint(ssh_fingerprint_bp)
+    app.register_blueprint(contrast_checker_bp)
+
+    # Google OAuth
+    google_bp = make_google_blueprint(
+        client_id=os.getenv("GOOGLE_OAUTH_CLIENT_ID"),
+        client_secret=os.getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
+        scope=[
+            "https://www.googleapis.com/auth/userinfo.email",
+            "https://www.googleapis.com/auth/userinfo.profile",
+            "openid"
+        ],
+        redirect_url="/auth/google/authorized"
+    )
+    app.register_blueprint(google_bp, url_prefix="/auth/login")
+
+    # --- FILTERS & PROCESSORS ---
+    @app.template_filter('format_datetime')
+    def format_datetime(value, format='medium'):
+        if not value: return ""
+        try:
+            if isinstance(value, str):
+                from datetime import datetime
+                dt = datetime.fromisoformat(str(value))
+            else:
+                dt = value
+            return dt.strftime("%b %d, %Y at %I:%M %p")
+        except Exception:
+            return str(value)
+
+    # Error Handlers
+    @app.errorhandler(404)
+    def page_not_found(e):
+        return render_template('errors/404.html'), 404
+
+    @app.errorhandler(500)
+    def internal_server_error(e):
+        return render_template('errors/500.html'), 500
+
+    @app.errorhandler(403)
+    def access_denied(e):
+        return render_template('errors/403.html'), 403
+
+  # 2. Updated Stats for IST (Robust Version)
+    @app.context_processor
+    def inject_footer_stats():
+        from app.models import SiteVisit
+        from datetime import datetime, timedelta
+        from sqlalchemy import func, distinct
+
+        try:
+            # Calculate exactly when "Today" started in IST
+            now_utc = datetime.utcnow()
+            now_ist = now_utc + timedelta(hours=5, minutes=30)
+            start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+
+            # Convert that IST midnight back to UTC for the database
+            start_of_today_utc = start_of_today_ist - timedelta(hours=5, minutes=30)
+
+            # Total Unique IPs ever
+            total_visits = db.session.query(func.count(distinct(SiteVisit.ip_address))).scalar() or 0
+
+            # Visits that happened AFTER midnight IST
+            today_visits = SiteVisit.query.filter(SiteVisit.timestamp >= start_of_today_utc).count() or 0
+
+            return dict(visitor_total=total_visits, visitor_today=today_visits)
+        except Exception as e:
+            print(f"Stats Error: {e}")
+            return dict(visitor_total=0, visitor_today=0)
+
+    # [NEW] Global Favorites Processor (To prevent Sidebar errors)
+    @app.context_processor
+    def inject_favorites():
+        from flask_login import current_user
+        from .models import Favorite
+        if current_user.is_authenticated:
+            try:
+                favs = Favorite.query.filter_by(user_id=current_user.id).all()
+                return dict(user_favorites=favs)
+            except:
+                return dict(user_favorites=[])
+        return dict(user_favorites=[])
+
+    @app.context_processor
+    def inject_site_announcement():
+        """Site-wide banner for signed-in users (managed in Admin → Banner)."""
+        from flask_login import current_user
+        if not current_user.is_authenticated:
+            return dict(site_announcement=None)
+        try:
+            from .models import SiteAnnouncement
+            ann = (
+                SiteAnnouncement.query.filter_by(is_active=True)
+                .order_by(SiteAnnouncement.updated_at.desc())
+                .first()
+            )
+            return dict(site_announcement=ann)
+        except Exception:
+            return dict(site_announcement=None)
+
+
+
+
+
+
+    # [TEST FIX] Simple Maintenance Check
+    @app.before_request
+    def check_maintenance():
+        if os.environ.get('MAINTENANCE_MODE') == 'True':
+            # Allow static files to load (CSS/JS)
+            if request.endpoint and 'static' in request.endpoint:
+                return
+
+            # Allow admin login to bypass? (Optional)
+            if request.endpoint and 'auth.login' in request.endpoint:
+                return
+
+            return render_template('errors/maintenance.html'), 503
+
+
+
+    # [THE ULTIMATE FIX] Enforce Midnight IST Logout
+    @app.before_request
+    def enforce_midnight_logout():
+        from flask_login import current_user, logout_user
+        from flask import session, flash, redirect, url_for, request, make_response
+        from datetime import datetime, timedelta
+
+        # Only check if they are currently considered logged in
+        if current_user.is_authenticated and request.endpoint and 'static' not in request.endpoint:
+
+            # 1. What is the date right now in IST?
+            now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
+            current_date_str = now_ist.strftime('%Y-%m-%d')
+
+            # 2. When did they log in?
+            login_date = session.get('login_date_ist')
+
+            # 3. If dates don't match (Midnight passed or old session)
+            if login_date != current_date_str:
+
+                # A. Force standard logout
+                logout_user()
+
+                # B. Wipe the server-side session dictionary
+                session.clear()
+
+                # API / AJAX: return JSON (never HTML login page as "JSON")
+                wants_json = (
+                    request.headers.get("X-Requested-With") == "XMLHttpRequest"
+                    or request.is_json
+                    or (request.accept_mimetypes.best and "json" in str(request.accept_mimetypes.best))
+                    or (request.path or "").endswith("/shorten")
+                    or "/api/" in (request.path or "")
+                )
+                if wants_json:
+                    from flask import jsonify
+                    return jsonify({
+                        "error": "Session expired at midnight. Please log in again.",
+                        "login_required": True,
+                    }), 401
+
+                # C. Browser: redirect to login
+                flash("Your session expired at midnight. Please log in again to continue.", "error")
+                response = redirect(url_for('auth.login'))
+
+                # D. [CRITICAL FIX] Manually delete the 'Remember Me' cookie!
+                response.delete_cookie('remember_token')
+
+                return response
+
+    return app
+
+
+

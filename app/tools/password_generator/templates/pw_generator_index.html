@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block header %}Secure Password Generator{% endblock %}
+{% block content %}
+    
+    <div class="tool-wrapper" style="max-width: 650px;">
+        
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="font-size: 3rem; color: var(--accent); margin-bottom: 10px;"><i class="fas fa-asterisk"></i></div>
+            <h2>Password Generator</h2>
+            <p style="color: var(--text-muted);">Generate high-entropy passwords</p>
+        </div>
+
+        <!-- Result Box -->
+        <div class="form-group result-group">
+            <input type="text" id="generated-password" class="form-control" readonly value="..." placeholder="Generated Password">
+            <button type="button" class="copy-icon-btn" id="copy-password-btn" title="Copy">
+                <i class="fas fa-copy"></i>
+            </button>
+        </div>
+
+        <!-- Strength Indicator -->
+        <div id="strength-bar" class="strength-indicator-bar"></div>
+        <div id="strength-text" class="strength-text-display"></div>
+
+        <!-- Slider -->
+        <div class="slider-container">
+            <div class="range-label">
+                <span>Password Length</span>
+                <span id="length-value" class="length-value">16</span>
+            </div>
+            <input type="range" id="password-length" min="8" max="64" value="16">
+            <!-- Generate Button -->
+            <button type="button" id="generate-btn" class="btn-primary pg-generate-btn">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i> <span>Generate Password</span>
+            </button>
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="options-grid">
+            <label class="checkbox-label">
+                <input type="checkbox" id="include-uppercase" checked> <span>Include Uppercase (A-Z)</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="include-lowercase" checked> <span>Include Lowercase (a-z)</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="include-numbers" checked> <span>Include Numbers (0-9)</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="include-symbols" checked> <span>Include Symbols (!@#$)</span>
+            </label>
+            <label class="checkbox-label" style="grid-column: 1/-1;">
+                <input type="checkbox" id="exclude-ambiguous"> <span>Exclude Ambiguous (I, l, 1, O, 0)</span>
+            </label>
+        </div>
+    </div>
+    
+    <!-- Enhanced Custom CSS - More Beautiful & Consistent with Your Main CSS -->
+    <style>
+        /* Result Group - Larger, Softer Password Field */
+        .result-group {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .result-group .form-control {
+            padding: 18px 60px 18px 20px;
+            font-size: 1.1rem;
+            text-align: center;
+            background-color: var(--bg-body);
+            border-radius: 16px;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .result-group .form-control:focus {
+            background-color: var(--bg-card);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15), inset 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Copy Button - Larger & More Visible */
+        .copy-icon-btn {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .copy-icon-btn:hover {
+            background: var(--accent);
+            color: var(--on-primary, #0a0a0a);
+            border-color: var(--accent);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        /* Strength Text - Bolder & Better Positioned */
+        .strength-text-display {
+            text-align: right;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            transition: color 0.4s ease;
+        }
+
+        /* Slider Container - Elevated Card Style */
+        .slider-container {
+            background: var(--bg-card);
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        .range-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 1.05rem;
+        }
+
+        /* Length value — always high-contrast ink (not theme accent) */
+        .length-value,
+        #length-value {
+            color: #09090b !important;
+            font-size: 1.25rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+        html[data-theme="dark"] .length-value,
+        html[data-theme="dark"] #length-value {
+            color: #ffffff !important;
+        }
+
+        /*
+         * Slider fill while dragging:
+         * Chrome/Edge paint the TRACK separately — use CSS vars updated by JS.
+         * --pg-fill = filled %; --pg-fill-c / --pg-track-c = colors.
+         */
+        #password-length {
+            --pg-fill: 14.2857%;
+            --pg-fill-c: #09090b;
+            --pg-track-c: #e4e4e7;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 28px; /* taller hit area; track is painted inside */
+            margin: 8px 0;
+            padding: 0;
+            outline: none;
+            cursor: pointer;
+            background: transparent;
+            accent-color: var(--pg-fill-c);
+        }
+        html[data-theme="dark"] #password-length {
+            --pg-fill-c: #ffffff;
+            --pg-track-c: #3f3f46;
+        }
+
+        /* WebKit / Blink track */
+        #password-length::-webkit-slider-runnable-track {
+            height: 12px;
+            border-radius: 999px;
+            background: linear-gradient(
+                to right,
+                var(--pg-fill-c) 0%,
+                var(--pg-fill-c) var(--pg-fill),
+                var(--pg-track-c) var(--pg-fill),
+                var(--pg-track-c) 100%
+            ) !important;
+            border: none;
+        }
+        /* Firefox track + filled portion */
+        #password-length::-moz-range-track {
+            height: 12px;
+            border-radius: 999px;
+            background: var(--pg-track-c) !important;
+            border: none;
+        }
+        #password-length::-moz-range-progress {
+            height: 12px;
+            border-radius: 999px;
+            background: var(--pg-fill-c) !important;
+            border: none;
+        }
+
+        #password-length::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 26px;
+            width: 26px;
+            border-radius: 50%;
+            background: var(--pg-fill-c) !important;
+            border: 3px solid #ffffff !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+            margin-top: -7px; /* center on 12px track */
+            cursor: grab;
+            position: relative;
+            z-index: 2;
+        }
+        #password-length::-moz-range-thumb {
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: var(--pg-fill-c) !important;
+            border: 3px solid #ffffff !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+            cursor: grab;
+            border: 3px solid #fff;
+        }
+        html[data-theme="dark"] #password-length::-webkit-slider-thumb,
+        html[data-theme="dark"] #password-length::-moz-range-thumb {
+            border-color: #111111 !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+        }
+        #password-length:active::-webkit-slider-thumb {
+            cursor: grabbing;
+            transform: scale(1.06);
+        }
+
+        /* Generate button — solid contrast text/icons (overrides global if needed) */
+        #generate-btn.pg-generate-btn,
+        #generate-btn {
+            margin-top: 16px;
+            width: 100%;
+            padding: 16px !important;
+            font-size: 1.05rem !important;
+            font-weight: 700 !important;
+            border-radius: 12px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.5rem !important;
+            background: #09090b !important;
+            color: #ffffff !important;
+            border: 1px solid #09090b !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+        }
+        #generate-btn span,
+        #generate-btn i {
+            color: #ffffff !important;
+            opacity: 1 !important;
+        }
+        #generate-btn:hover {
+            background: #27272a !important;
+            border-color: #27272a !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+        }
+        #generate-btn:hover span,
+        #generate-btn:hover i {
+            color: #ffffff !important;
+        }
+        html[data-theme="dark"] #generate-btn.pg-generate-btn,
+        html[data-theme="dark"] #generate-btn {
+            background: #ffffff !important;
+            color: #0a0a0a !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
+        }
+        html[data-theme="dark"] #generate-btn span,
+        html[data-theme="dark"] #generate-btn i {
+            color: #0a0a0a !important;
+        }
+        html[data-theme="dark"] #generate-btn:hover {
+            background: #e5e5e5 !important;
+            border-color: #e5e5e5 !important;
+            color: #0a0a0a !important;
+        }
+        html[data-theme="dark"] #generate-btn:hover span,
+        html[data-theme="dark"] #generate-btn:hover i {
+            color: #0a0a0a !important;
+        }
+
+        /* Checkboxes - Larger & Smoother */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            padding: 16px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            color: var(--text-main);
+            font-weight: 500;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+        }
+
+        .checkbox-label:hover {
+            background: rgba(99, 102, 241, 0.05);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            border-radius: 6px;
+        }
+    </style>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('password_generator.static', filename='script.js') }}"></script>
+    
+    <!-- Slider fill: updates CSS vars so WebKit track repaints while dragging -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var slider = document.getElementById('password-length');
+            var lengthDisplay = document.getElementById('length-value');
+            if (!slider) return;
+
+            function themeColors() {
+                var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                return dark
+                    ? { fill: '#ffffff', track: '#3f3f46' }
+                    : { fill: '#09090b', track: '#e4e4e7' };
+            }
+
+            function updateSlider() {
+                var min = Number(slider.min) || 0;
+                var max = Number(slider.max) || 100;
+                var val = Number(slider.value) || min;
+                var pct = ((val - min) / (max - min)) * 100;
+                if (pct < 0) pct = 0;
+                if (pct > 100) pct = 100;
+
+                var c = themeColors();
+                // CSS vars drive ::-webkit-slider-runnable-track gradient
+                slider.style.setProperty('--pg-fill', pct + '%');
+                slider.style.setProperty('--pg-fill-c', c.fill);
+                slider.style.setProperty('--pg-track-c', c.track);
+
+                // Also set element background for browsers that paint it
+                slider.style.background =
+                    'linear-gradient(to right, ' +
+                    c.fill + ' 0%, ' +
+                    c.fill + ' ' + pct + '%, ' +
+                    c.track + ' ' + pct + '%, ' +
+                    c.track + ' 100%)';
+
+                if (lengthDisplay) lengthDisplay.textContent = String(val);
+            }
+
+            updateSlider();
+            slider.addEventListener('input', updateSlider);
+            slider.addEventListener('change', updateSlider);
+
+            try {
+                new MutationObserver(updateSlider).observe(document.documentElement, {
+                    attributes: true,
+                    attributeFilter: ['data-theme']
+                });
+            } catch (e) { /* ignore */ }
+        });
+    </script>
+{% endblock %}

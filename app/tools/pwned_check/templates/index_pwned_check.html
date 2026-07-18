@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block header %}Password Breach Check{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width:720px">
+  <div class="nt-hero" style="text-align:center;margin-bottom:1.25rem">
+    <div style="font-size:2.6rem;color:var(--accent)"><i class="fas fa-user-shield"></i></div>
+    <h2 style="margin:0">Password Breach Check</h2>
+    <p style="color:var(--text-muted);margin:.4rem 0 0">k-anonymity check via Have I Been Pwned range API — only a SHA-1 <em>prefix</em> leaves your device.</p>
+  </div>
+  <div class="form-group">
+    <label for="pw">Password to check</label>
+    <input type="password" id="pw" class="form-control" autocomplete="off" placeholder="Type a password">
+  </div>
+  <button type="button" class="btn-primary full-width" id="btn-check"><i class="fas fa-search"></i> Check (k-anonymity)</button>
+  <p style="font-size:.78rem;color:var(--text-muted);margin-top:.65rem;line-height:1.45">
+    We hash locally with SHA-1, send only the first 5 hex chars to <code>api.pwnedpasswords.com</code>, and match the rest offline.
+    Your full password is never uploaded. Network required for this tool.
+  </p>
+  <div id="result-area" style="display:none;margin-top:1rem;padding:1rem;border-radius:12px;border:1px solid var(--border)"></div>
+  <div id="err" class="alert error" style="display:none;margin-top:1rem"></div>
+</div>
+<script>
+(function(){
+  function toast(m,t){if(window.CyberToast){if(t==="error"&&CyberToast.error)return CyberToast.error(m);if(CyberToast.success)return CyberToast.success(m);}}
+  async function sha1hex(str){
+    var buf=await crypto.subtle.digest("SHA-1", new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("").toUpperCase();
+  }
+  document.getElementById("btn-check").onclick=async function(){
+    var err=document.getElementById("err"), res=document.getElementById("result-area");
+    err.style.display="none"; res.style.display="none";
+    var pw=document.getElementById("pw").value;
+    if(!pw){err.textContent="Enter a password.";err.style.display="block";return;}
+    try{
+      var hash=await sha1hex(pw);
+      var prefix=hash.slice(0,5), suffix=hash.slice(5);
+      var r=await fetch("https://api.pwnedpasswords.com/range/"+prefix,{headers:{"Add-Padding":"true"}});
+      if(r.status===429){throw new Error("Rate limited by HIBP — wait a moment and try again.");}
+      if(!r.ok) throw new Error("HIBP request failed ("+r.status+"). Check network.");
+      var text=await r.text();
+      var count=0;
+      text.split("\n").forEach(function(line){
+        var p=line.trim().split(":");
+        if(p[0]&&p[0].toUpperCase()===suffix) count=parseInt(p[1],10)||0;
+      });
+      res.style.display="block";
+      if(count>0){
+        res.style.borderColor="rgba(239,68,68,.45)";
+        res.innerHTML="<strong style='color:#dc2626'>Found in known breaches</strong><p style='margin:.4rem 0 0;color:var(--text-muted)'>Seen about <strong>"+count.toLocaleString()+"</strong> times. Do not use this password.</p>";
+        toast("Password appears in breaches","error");
+      } else {
+        res.style.borderColor="rgba(34,197,94,.45)";
+        res.innerHTML="<strong style='color:#16a34a'>Not found in HIBP range results</strong><p style='margin:.4rem 0 0;color:var(--text-muted)'>No match for this hash suffix. Still use a unique, long password.</p>";
+        toast("Not found in HIBP","success");
+      }
+    }catch(e){
+      err.textContent=e.message||"Check failed";
+      err.style.display="block";
+      toast(e.message||"Failed","error");
+    }
+  };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block header %}Admin Control Panel{% endblock %}
+
+{% block dashboard_actions %}
+<div class="dashboard-actions">
+  <span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root Access</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">System Overview</h3>
+      <p class="admin-page-sub">Users, traffic, content, and host health at a glance</p>
+    </div>
+  </div>
+
+  <div class="admin-stats">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_users }}</div>
+      <div class="stat-label">Users</div>
+      <i class="fas fa-users stat-icon"></i>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ unread_msgs }}</div>
+      <div class="stat-label">Unread inbox</div>
+      <i class="fas fa-inbox stat-icon"></i>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="cpu-val">{{ cpu_percent }}%</div>
+      <div class="stat-label">CPU</div>
+      <i class="fas fa-microchip stat-icon"></i>
+      <div class="admin-meter"><div class="admin-meter-fill admin-meter-cpu" id="cpu-bar" style="width:{{ cpu_percent }}%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="ram-val">{{ ram_percent }}%</div>
+      <div class="stat-label">Memory</div>
+      <i class="fas fa-memory stat-icon"></i>
+      <div class="admin-meter"><div class="admin-meter-fill admin-meter-ram" id="ram-bar" style="width:{{ ram_percent }}%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ visits_today }}</div>
+      <div class="stat-label">Visits today</div>
+      <i class="fas fa-chart-line stat-icon"></i>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ short_url_count + paste_count + file_count }}</div>
+      <div class="stat-label">Shared objects</div>
+      <i class="fas fa-share-nodes stat-icon"></i>
+    </div>
+  </div>
+
+  <div class="admin-stats admin-stats-4">
+    <div class="admin-stat">
+      <div class="stat-value">{{ unverified }}</div>
+      <div class="stat-label">Unverified</div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value">{{ disabled }}</div>
+      <div class="stat-label">Disabled</div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value">{{ visits_unique }}</div>
+      <div class="stat-label">Unique IPs</div>
+    </div>
+    <div class="admin-stat">
+      <div class="stat-value">{{ newsletter_count }}</div>
+      <div class="stat-label">Newsletter</div>
+    </div>
+  </div>
+
+  <div class="admin-charts admin-charts-3">
+    <section class="admin-panel">
+      <header class="admin-panel-head"><h4>User growth (7d)</h4></header>
+      <div class="admin-panel-body admin-chart-body"><canvas id="growthChart" height="120"></canvas></div>
+    </section>
+    <section class="admin-panel">
+      <header class="admin-panel-head"><h4>Visits (7d)</h4></header>
+      <div class="admin-panel-body admin-chart-body"><canvas id="visitChart" height="120"></canvas></div>
+    </section>
+    <section class="admin-panel">
+      <header class="admin-panel-head"><h4>Top actions</h4></header>
+      <div class="admin-panel-body admin-doughnut-body"><canvas id="usageChart"></canvas></div>
+    </section>
+  </div>
+
+  <div class="admin-detail-grid">
+    <section class="admin-panel">
+      <header class="admin-panel-head admin-panel-head-row">
+        <h4>Recent activity</h4>
+        <a href="{{ url_for('admin.activity') }}" class="admin-muted">View all →</a>
+      </header>
+      <div class="admin-table-wrap">
+        {% if recent_logs %}
+        <table class="admin-table">
+          <tbody>
+            {% for log, user in recent_logs %}
+            <tr>
+              <td style="width:2rem;text-align:center"><span class="admin-dot"></span></td>
+              <td>
+                <strong class="admin-user">{{ user.username }}</strong>
+                <span class="admin-action">{{ log.action }}</span>
+              </td>
+              <td class="admin-time utc-time" data-utc="{{ log.timestamp.isoformat() }}Z">{{ log.timestamp }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="admin-empty">No activity yet.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <header class="admin-panel-head admin-panel-head-row">
+        <h4>Latest contact messages</h4>
+        <a href="{{ url_for('admin.inbox') }}" class="admin-muted">Inbox →</a>
+      </header>
+      <div class="admin-table-wrap">
+        {% if recent_msgs %}
+        <table class="admin-table">
+          <tbody>
+            {% for m in recent_msgs %}
+            <tr>
+              <td>
+                <a href="{{ url_for('admin.inbox_view', msg_id=m.id) }}">
+                  {{ m.name or 'Anonymous' }}
+                  {% if not m.is_read %}<span class="admin-pill admin-pill-warn">New</span>{% endif %}
+                </a>
+                <div class="admin-muted" style="margin-top:.15rem">{{ m.email }}</div>
+              </td>
+              <td class="admin-time">{{ m.created_at | string | format_datetime if m.created_at else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="admin-empty">No contact messages.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Storage snapshot</h4></header>
+    <div class="admin-panel-body">
+      <dl class="admin-kv">
+        <dt>Database</dt><dd>{{ db_size }}</dd>
+        <dt>Encrypted uploads</dt><dd>{{ upload_size }}</dd>
+        <dt>Pastes / files / shorts</dt><dd>{{ paste_count }} / {{ file_count }} / {{ short_url_count }}</dd>
+        <dt>Vault rows (ciphertext)</dt><dd>{{ vault_entries }}</dd>
+        <dt>Site banner</dt>
+        <dd>
+          {% if announcement and announcement.is_active %}
+          <span class="admin-pill admin-pill-ok">Active ({{ announcement.level }})</span>
+          {% else %}
+          <span class="admin-muted">Off</span>
+          {% endif %}
+          — <a href="{{ url_for('admin.announcement') }}">Manage</a>
+        </dd>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.utc-time').forEach(el => {
+    const t = el.getAttribute('data-utc');
+    if (!t) return;
+    const d = new Date(t);
+    if (!isNaN(d)) el.textContent = d.toLocaleString();
+  });
+
+  function updateStats() {
+    fetch('/admin/api/stats').then(r => r.json()).then(data => {
+      const c = document.getElementById('cpu-val');
+      const m = document.getElementById('ram-val');
+      if (c && data.cpu != null) {
+        c.textContent = data.cpu + '%';
+        const b = document.getElementById('cpu-bar');
+        if (b) b.style.width = Math.min(100, Number(data.cpu) || 0) + '%';
+      }
+      if (m && data.ram != null) {
+        m.textContent = data.ram + '%';
+        const b = document.getElementById('ram-bar');
+        if (b) b.style.width = Math.min(100, Number(data.ram) || 0) + '%';
+      }
+    }).catch(() => {});
+  }
+  updateStats();
+  setInterval(updateStats, 3000);
+
+  fetch('/admin/api/analytics').then(r => r.json()).then(data => {
+    const lineOpts = {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    };
+    const g = document.getElementById('growthChart');
+    if (g) {
+      new Chart(g.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: data.growth_labels || [],
+          datasets: [{
+            data: data.growth_data || [],
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,.12)',
+            fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2
+          }]
+        },
+        options: lineOpts
+      });
+    }
+    const v = document.getElementById('visitChart');
+    if (v) {
+      new Chart(v.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: data.visit_labels || [],
+          datasets: [{
+            data: data.visit_data || [],
+            backgroundColor: 'rgba(16,185,129,.55)',
+            borderRadius: 6
+          }]
+        },
+        options: lineOpts
+      });
+    }
+    const u = document.getElementById('usageChart');
+    if (u) {
+      new Chart(u.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: data.tool_labels || ['None'],
+          datasets: [{
+            data: data.tool_data || [1],
+            backgroundColor: ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+  }).catch(e => console.error(e));
+});
+</script>
+{% endblock %}

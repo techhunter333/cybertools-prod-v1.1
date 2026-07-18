@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block header %}UUID & Secrets{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width: 720px;">
+  <div class="nt-hero">
+    <div class="nt-hero-icon"><i class="fas fa-fingerprint"></i></div>
+    <h2>UUID & Secret Generator</h2>
+    <p>UUIDs, API tokens, and random secrets via Web Crypto — nothing leaves this device.</p>
+  </div>
+
+  <div class="form-group">
+    <label>What to generate</label>
+    <div class="operation-selector nt-seg nt-seg-wrap" id="sec-type-seg" role="group" aria-label="Secret type">
+      <button type="button" class="op-btn active" data-value="uuid4">UUID v4</button>
+      <button type="button" class="op-btn" data-value="hex32">Hex 32B</button>
+      <button type="button" class="op-btn" data-value="hex16">Hex 16B</button>
+      <button type="button" class="op-btn" data-value="b64">Base64</button>
+      <button type="button" class="op-btn" data-value="url">URL-safe</button>
+      <button type="button" class="op-btn" data-value="digits">PIN 6</button>
+      <button type="button" class="op-btn" data-value="digits8">PIN 8</button>
+    </div>
+    <input type="hidden" id="sec-type" value="uuid4">
+  </div>
+
+  <div class="form-group">
+    <label for="sec-count">How many <span class="nt-req">1–50</span></label>
+    <input type="number" id="sec-count" class="form-control" value="5" min="1" max="50" step="1">
+    <p class="nt-hint" id="count-hint">Between 1 and 50.</p>
+  </div>
+
+  <div class="nt-actions">
+    <button type="button" class="btn-primary nt-btn" id="sec-gen">
+      <i class="fas fa-bolt"></i> Generate
+    </button>
+  </div>
+
+  <div id="error-message" class="alert error nt-alert" style="display:none;" role="alert"></div>
+
+  <div id="result-area" class="nt-result">
+    <div class="nt-result-head">
+      <h4>Output</h4>
+      <button type="button" class="btn-secondary nt-btn-sm" id="sec-copy">
+        <i class="fas fa-copy"></i> Copy all
+      </button>
+    </div>
+    <textarea id="sec-out" class="form-control nt-mono" rows="8" readonly placeholder="Generated values appear here…"></textarea>
+  </div>
+</div>
+
+<style>
+.nt-tool .nt-hero { text-align: center; margin-bottom: 1.5rem; }
+.nt-tool .nt-hero-icon { font-size: 2.75rem; color: var(--accent); margin-bottom: 0.5rem; }
+.nt-tool .nt-hero h2 { margin: 0; color: var(--text-main); }
+.nt-tool .nt-hero p { color: var(--text-muted); margin: 0.45rem 0 0; font-size: 0.95rem; }
+.nt-tool .form-group { margin-bottom: 1rem; }
+.nt-tool .form-group label {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-weight: 600; margin-bottom: 0.45rem; color: var(--text-main);
+}
+.nt-req {
+  font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--text-muted); background: var(--bg-body); padding: 0.1rem 0.4rem; border-radius: 999px;
+}
+.nt-hint { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.nt-hint.is-err { color: #dc2626; }
+.nt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; font-size: 0.85rem !important; }
+.nt-actions { margin: 0.25rem 0 0.5rem; }
+.nt-actions .nt-btn,
+.nt-tool .btn-primary.nt-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.5rem;
+  width: 100% !important; padding: 0.85rem 1.15rem !important; border-radius: 12px !important; font-weight: 600 !important;
+}
+.nt-alert { margin-top: 0.75rem; }
+.nt-result {
+  margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--bg-body);
+}
+.nt-result-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-bottom: 0.65rem; flex-wrap: wrap;
+}
+.nt-result-head h4 { margin: 0; font-size: 0.95rem; color: var(--text-main); }
+.nt-btn-sm {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.4rem;
+  width: auto !important; min-width: 6.5rem; padding: 0.5rem 0.85rem !important;
+  border-radius: 10px !important; font-size: 0.82rem !important; white-space: nowrap;
+}
+</style>
+
+<script>
+(function () {
+  function bytes(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function toHex(a) { return Array.from(a).map(function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
+  function toB64(a) {
+    var s = "";
+    for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s);
+  }
+  function toUrl(a) { return toB64(a).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function uuid4() {
+    var a = bytes(16);
+    a[6] = (a[6] & 0x0f) | 0x40;
+    a[8] = (a[8] & 0x3f) | 0x80;
+    var h = toHex(a);
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function genOne(type) {
+    if (type === "uuid4") return uuid4();
+    if (type === "hex32") return toHex(bytes(32));
+    if (type === "hex16") return toHex(bytes(16));
+    if (type === "b64") return toB64(bytes(32));
+    if (type === "url") return toUrl(bytes(32));
+    if (type === "digits") {
+      var n = 0, a = bytes(4);
+      for (var i = 0; i < 4; i++) n = (n * 256 + a[i]) >>> 0;
+      return String(n % 1e6).padStart(6, "0");
+    }
+    if (type === "digits8") {
+      var n2 = 0, a2 = bytes(4);
+      for (var j = 0; j < 4; j++) n2 = (n2 * 256 + a2[j]) >>> 0;
+      return String(n2 % 1e8).padStart(8, "0");
+    }
+    return uuid4();
+  }
+
+  var err = document.getElementById("error-message");
+  var hint = document.getElementById("count-hint");
+  var out = document.getElementById("sec-out");
+  var countEl = document.getElementById("sec-count");
+  var typeEl = document.getElementById("sec-type");
+  var typeSeg = document.getElementById("sec-type-seg");
+
+  if (typeSeg) {
+    typeSeg.querySelectorAll(".op-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        typeSeg.querySelectorAll(".op-btn").forEach(function (b) {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        typeEl.value = btn.getAttribute("data-value") || "uuid4";
+        generate();
+      });
+    });
+  }
+
+  function parseCount() {
+    var raw = countEl.value;
+    var count = parseInt(raw, 10);
+    if (raw === "" || isNaN(count)) return { ok: false, msg: "Enter how many to generate (1–50)." };
+    if (count < 1 || count > 50) return { ok: false, msg: "Count must be between 1 and 50." };
+    return { ok: true, count: count };
+  }
+
+  function generate() {
+    err.style.display = "none";
+    var parsed = parseCount();
+    if (!parsed.ok) {
+      err.textContent = parsed.msg;
+      err.style.display = "block";
+      hint.textContent = parsed.msg;
+      hint.className = "nt-hint is-err";
+      return;
+    }
+    if (!window.crypto || !crypto.getRandomValues) {
+      err.textContent = "Secure random not available in this browser.";
+      err.style.display = "block";
+      return;
+    }
+    hint.textContent = "Between 1 and 50.";
+    hint.className = "nt-hint";
+    var type = document.getElementById("sec-type").value;
+    var lines = [];
+    for (var i = 0; i < parsed.count; i++) lines.push(genOne(type));
+    out.value = lines.join("\n");
+    if (window.CSApp && CSApp.pushToolHistory) CSApp.pushToolHistory("uuid-generator", lines[0]);
+    if (window.CyberToast) CyberToast.success("Generated " + parsed.count);
+  }
+
+  countEl.addEventListener("input", function () {
+    var parsed = parseCount();
+    if (!parsed.ok) {
+      hint.textContent = parsed.msg;
+      hint.className = "nt-hint is-err";
+    } else {
+      hint.textContent = "Will generate " + parsed.count + " value(s).";
+      hint.className = "nt-hint";
+    }
+  });
+
+  document.getElementById("sec-gen").addEventListener("click", generate);
+  document.getElementById("sec-copy").addEventListener("click", function () {
+    var t = out.value;
+    if (!t) {
+      if (window.CyberToast && CyberToast.error) CyberToast.error("Nothing to copy");
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(t).then(function () {
+        if (window.CyberToast) CyberToast.success("Copied");
+      });
+    }
+  });
+
+  generate();
+})();
+</script>
+{% endblock %}

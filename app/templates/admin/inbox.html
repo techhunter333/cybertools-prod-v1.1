@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block header %}Admin · Inbox{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Contact inbox</h3>
+      <p class="admin-page-sub">{{ total }} message{{ 's' if total != 1 else '' }}</p>
+    </div>
+    <div class="admin-toolbar">
+      <div class="admin-filter-tabs">
+        <a href="{{ url_for('admin.inbox', filter='all') }}" class="{{ 'is-active' if filter_q == 'all' else '' }}">All</a>
+        <a href="{{ url_for('admin.inbox', filter='unread') }}" class="{{ 'is-active' if filter_q == 'unread' else '' }}">Unread</a>
+        <a href="{{ url_for('admin.inbox', filter='read') }}" class="{{ 'is-active' if filter_q == 'read' else '' }}">Read</a>
+      </div>
+      <form method="POST" action="{{ url_for('admin.inbox_mark_all_read') }}">
+        <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark all read</button>
+      </form>
+    </div>
+  </div>
+
+  <section class="admin-panel">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>From</th>
+            <th>Preview</th>
+            <th>When</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in messages %}
+          <tr>
+            <td>
+              {% if m.is_read %}<span class="admin-pill admin-pill-mute">Read</span>
+              {% else %}<span class="admin-pill admin-pill-warn">New</span>{% endif %}
+            </td>
+            <td>
+              <strong>{{ m.name or '—' }}</strong>
+              <div class="admin-muted">{{ m.email }}</div>
+            </td>
+            <td class="admin-muted">{{ (m.message or '')[:100] }}{% if m.message and m.message|length > 100 %}…{% endif %}</td>
+            <td class="admin-time">{{ m.created_at | string | format_datetime if m.created_at else '—' }}</td>
+            <td class="admin-actions-cell">
+              <a href="{{ url_for('admin.inbox_view', msg_id=m.id) }}" class="admin-icon-btn" style="color:var(--accent);text-decoration:none" title="Open"><i class="fas fa-eye"></i></a>
+              <form method="POST" action="{{ url_for('admin.inbox_delete', msg_id=m.id) }}" style="display:inline" onsubmit="return confirm('Delete message?');">
+                <button type="submit" class="admin-delete-btn" title="Delete"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="admin-empty">Inbox is empty.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="admin-pager">
+      <span>Page {{ page }} / {{ pages }}</span>
+      <span>
+        <a class="{{ 'is-disabled' if page <= 1 else '' }}" href="{{ url_for('admin.inbox', filter=filter_q, page=page-1) }}">← Prev</a>
+        <a class="{{ 'is-disabled' if page >= pages else '' }}" href="{{ url_for('admin.inbox', filter=filter_q, page=page+1) }}">Next →</a>
+      </span>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

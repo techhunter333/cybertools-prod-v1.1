@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-float-actions">
+    <button type="button" class="auth-theme-btn ambient-toggle-link" id="ambientToggleLink" title="Ambient background: On — click to turn off" aria-label="Ambient background On/Off" aria-pressed="true">
+      <i class="fas fa-star" id="ambient-toggle-icon"></i>
+    </button>
+    <button type="button" class="auth-theme-btn theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
+      <i class="fas fa-moon" id="theme-toggle-icon"></i>
+    </button>
+  </div>
+
+  <div class="auth-shell">
+    <!-- Brand panel -->
+    <aside class="auth-panel auth-panel-brand" id="auth-star-container">
+      <div class="auth-brand-stack">
+        <div class="auth-brand-inner">
+          <div class="auth-logo-mark" aria-hidden="true">
+            <i class="fas fa-shield-halved"></i>
+          </div>
+          <p class="auth-kicker">CyberSuite</p>
+          <h1 class="auth-headline">Security tools. Privacy first.</h1>
+          <p class="auth-sub">
+            Sign in to your local-first toolkit — crypto, intel, and utilities without handing over your secrets.
+          </p>
+          <ul class="auth-features">
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><span class="auth-feature-text">Client-side crypto</span></li>
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-bolt"></i></span><span class="auth-feature-text">20+ security tools</span></li>
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-moon"></i></span><span class="auth-feature-text">Dark / light / auto</span></li>
+          </ul>
+        </div>
+        <p class="auth-brand-foot">Local-first · Zero-knowledge oriented</p>
+      </div>
+    </aside>
+
+    <!-- Form panel -->
+    <section class="auth-panel auth-panel-form">
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <div class="auth-mobile-logo" aria-hidden="true">
+            <i class="fas fa-shield-halved"></i>
+          </div>
+          <h2>Welcome back</h2>
+          <p class="auth-card-sub">Log in to open your dashboard</p>
+        </div>
+
+        <form method="POST" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-envelope auth-input-icon" aria-hidden="true"></i>
+              <input type="email" id="loginEmail" name="email" class="form-control auth-input" required
+                     placeholder="you@example.com" autocomplete="email">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="auth-label-row">
+              <label for="loginPass">Password</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="auth-link-sm">Forgot password?</a>
+            </div>
+            <div class="auth-input-wrap">
+              <i class="fas fa-key auth-input-icon" aria-hidden="true"></i>
+              <input type="password" id="loginPass" name="password" class="form-control auth-input" required
+                     placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="auth-eye" id="toggleLoginPass" aria-label="Show password">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary auth-submit">
+            <span>Sign in</span>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+
+          <p class="auth-alt-link">
+            <a href="{{ url_for('auth.resend_confirmation') }}">Didn’t receive confirmation email?</a>
+          </p>
+
+          <div class="auth-divider" role="separator">
+            <span>or</span>
+          </div>
+
+          <a href="{{ url_for('google.login') }}" class="btn-google">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18">
+            Continue with Google
+          </a>
+        </form>
+
+        <p class="auth-footer-switch">
+          No account?
+          <a href="{{ url_for('auth.register') }}">Create one</a>
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('toggleLoginPass');
+  var input = document.getElementById('loginPass');
+  if (!btn || !input) return;
+  btn.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    var icon = btn.querySelector('i');
+    if (icon) {
+      icon.classList.remove('fa-eye', 'fa-eye-slash');
+      icon.classList.add(show ? 'fa-eye-slash' : 'fa-eye');
+    }
+  });
+})();
+</script>
+{% endblock %}

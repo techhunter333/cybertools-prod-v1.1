@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block header %}403 Forbidden{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper" style="text-align: center; padding: 60px;">
+    <i class="fas fa-lock" style="font-size: 4rem; color: #f59e0b; margin-bottom: 20px;"></i>
+    <h1 style="margin: 0; color: var(--text-main);">Access Denied</h1>
+    <p style="color: var(--text-muted); margin: 15px 0 30px;">You do not have permission to view this page.</p>
+    <a href="{{ url_for('main.dashboard') }}" class="btn-primary" style="text-decoration: none; padding: 12px 30px; display: inline-block; width: auto;">Go Back</a>
+</div>
+{% endblock %}

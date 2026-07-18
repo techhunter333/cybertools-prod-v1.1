@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Security & Trust{% endblock %}
+{% block header %}Security & Trust{% endblock %}
+
+{% block content %}
+<div class="tool-wrapper security-page">
+  <div style="text-align:center;margin-bottom:1.5rem;">
+    <div style="font-size:2.75rem;color:var(--ink);margin-bottom:0.5rem;"><i class="fas fa-shield-halved"></i></div>
+    <h1>Security &amp; Trust</h1>
+    <p style="color:var(--text-muted);max-width:36rem;margin:0.5rem auto 0;line-height:1.55;">
+      How CyberSuite handles your data — what stays on your device vs what touches the server.
+    </p>
+  </div>
+
+  <div class="security-grid">
+    <div class="security-card">
+      <h3><i class="fas fa-laptop"></i> Client-side crypto</h3>
+      <p>AES-GCM, hashing, encoding, steganography, and vault operations run in your browser via Web Crypto. Keys and plaintexts are not uploaded for those tools.</p>
+    </div>
+    <div class="security-card">
+      <h3><i class="fas fa-server"></i> Server role</h3>
+      <p>Accounts, favorites, activity logs, contact form, and some intel lookups use the server. Rate limits reduce abuse on auth endpoints.</p>
+    </div>
+    <div class="security-card">
+      <h3><i class="fas fa-cookie-bite"></i> Sessions</h3>
+      <p>Login uses a secure session cookie. Sessions are enforced until <strong>midnight IST</strong> for shared-device safety. Use Logout when finished.</p>
+    </div>
+    <div class="security-card">
+      <h3><i class="fas fa-chart-bar"></i> Local analytics</h3>
+      <p>Recently used tools and open counts are stored in <em>your browser’s localStorage</em> only — not sent to us as product telemetry.</p>
+    </div>
+    <div class="security-card">
+      <h3><i class="fas fa-user-shield"></i> Your controls</h3>
+      <p>Use <strong>Clear</strong> on tool pages, star favorites carefully, and export activity when needed. Prefer strong passphrases for encryption tools.</p>
+    </div>
+    <div class="security-card">
+      <h3><i class="fas fa-keyboard"></i> Power tips</h3>
+      <p><kbd>Ctrl</kbd>+<kbd>K</kbd> command palette · <kbd>/</kbd> search · <kbd>D</kbd> dashboard · <kbd>Esc</kbd> close menus · <kbd>[</kbd> collapse sidebar.</p>
+    </div>
+  </div>
+
+  <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.55;">
+    Also see <a href="{{ url_for('main.privacy_policy') }}">Privacy Policy</a> and
+    <a href="{{ url_for('main.terms_of_service') }}">Terms of Service</a>.
+  </p>
+</div>
+{% endblock %}

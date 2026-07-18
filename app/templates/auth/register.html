@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-float-actions">
+    <button type="button" class="auth-theme-btn ambient-toggle-link" id="ambientToggleLink" title="Ambient background: On — click to turn off" aria-label="Ambient background On/Off" aria-pressed="true">
+      <i class="fas fa-star" id="ambient-toggle-icon"></i>
+    </button>
+    <button type="button" class="auth-theme-btn theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
+      <i class="fas fa-moon" id="theme-toggle-icon"></i>
+    </button>
+  </div>
+
+  <div class="auth-shell">
+    <!-- Brand panel -->
+    <aside class="auth-panel auth-panel-brand" id="auth-star-container">
+      <div class="auth-brand-stack">
+        <div class="auth-brand-inner">
+          <div class="auth-logo-mark" aria-hidden="true">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <p class="auth-kicker">CyberSuite</p>
+          <h1 class="auth-headline">Join the suite. Stay private.</h1>
+          <p class="auth-sub">
+            One account for AES crypto, hashing, secure sharing, and threat utilities — designed so secrets stay yours.
+          </p>
+          <ul class="auth-features">
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-shield-halved"></i></span><span class="auth-feature-text">Zero-knowledge oriented crypto</span></li>
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-star"></i></span><span class="auth-feature-text">Favorites &amp; activity log</span></li>
+            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-keyboard"></i></span><span class="auth-feature-text">Search &amp; command palette</span></li>
+          </ul>
+        </div>
+        <p class="auth-brand-foot">Strong passwords required · Email verification</p>
+      </div>
+    </aside>
+
+    <!-- Form panel -->
+    <section class="auth-panel auth-panel-form">
+      <div class="auth-card auth-card-register">
+        <div class="auth-card-head">
+          <div class="auth-mobile-logo" aria-hidden="true">
+            <i class="fas fa-shield-halved"></i>
+          </div>
+          <h2>Create account</h2>
+          <p class="auth-card-sub">Start with a username, email, and strong password</p>
+        </div>
+
+        <form method="POST" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="regUsername">Username</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-user auth-input-icon" aria-hidden="true"></i>
+              <input type="text" id="regUsername" name="username" class="form-control auth-input" required
+                     placeholder="3–20 characters" autocomplete="username" minlength="3" maxlength="20">
+            </div>
+            <span class="validation-error" id="username-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-envelope auth-input-icon" aria-hidden="true"></i>
+              <input type="email" id="regEmail" name="email" class="form-control auth-input" required
+                     placeholder="you@example.com" autocomplete="email">
+            </div>
+            <span class="validation-error" id="email-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="passwordInput">Password</label>
+            <div class="auth-input-wrap">
+              <i class="fas fa-key auth-input-icon" aria-hidden="true"></i>
+              <input type="password" id="passwordInput" name="password" class="form-control auth-input" required
+                     placeholder="Min. 12 characters" autocomplete="new-password">
+              <button type="button" class="auth-eye" id="toggleRegPass" aria-label="Show password">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+            <span class="validation-error" id="password-error"></span>
+
+            <div class="password-requirements" id="password-requirements" aria-live="polite">
+              <div class="pw-req-title">Password checklist</div>
+              <div class="req-grid">
+                <span id="req-len" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> 12+ chars</span>
+                <span id="req-num" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Number</span>
+                <span id="req-up" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Uppercase</span>
+                <span id="req-spec" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Symbol</span>
+                <span id="req-low" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Lowercase</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary auth-submit">
+            <span>Create account</span>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </form>
+
+        <p class="auth-footer-switch">
+          Already registered?
+          <a href="{{ url_for('auth.login') }}">Log in</a>
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var passwordInput = document.getElementById('passwordInput');
+  var toggleIcon = document.getElementById('toggleRegPass');
+
+  if (toggleIcon && passwordInput) {
+    toggleIcon.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var show = passwordInput.type === 'password';
+      passwordInput.type = show ? 'text' : 'password';
+      toggleIcon.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggleIcon.setAttribute('aria-pressed', show ? 'true' : 'false');
+      var icon = toggleIcon.querySelector('i');
+      if (icon) {
+        icon.classList.remove('fa-eye', 'fa-eye-slash');
+        icon.classList.add(show ? 'fa-eye-slash' : 'fa-eye');
+      }
+    });
+  }
+
+  var reqs = {
+    len:  { regex: /.{12,}/, id: 'req-len' },
+    up:   { regex: /[A-Z]/, id: 'req-up' },
+    low:  { regex: /[a-z]/, id: 'req-low' },
+    num:  { regex: /[0-9]/, id: 'req-num' },
+    spec: { regex: /[!@#$%^&*(),.?":{}|<>_\-\[\]\\\/+=~`|;']/, id: 'req-spec' }
+  };
+
+  function updateReqs() {
+    var val = passwordInput ? passwordInput.value : '';
+    Object.keys(reqs).forEach(function (key) {
+      var item = reqs[key];
+      var el = document.getElementById(item.id);
+      if (!el) return;
+      var icon = el.querySelector('i');
+      var ok = item.regex.test(val);
+      el.classList.toggle('is-valid', ok);
+      el.classList.toggle('is-pending', !ok);
+      el.style.color = '';
+      el.style.fontWeight = '';
+      if (icon) {
+        icon.className = ok ? 'fas fa-check-circle' : 'fas fa-circle';
+        icon.style.color = '';
+      }
+    });
+  }
+
+  if (passwordInput) {
+    passwordInput.addEventListener('input', updateReqs);
+    updateReqs();
+  }
+});
+</script>
+{% endblock %}

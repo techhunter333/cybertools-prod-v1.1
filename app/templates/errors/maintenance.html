@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Maintenance | CyberSuite</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+    
+    
+    * {
+    -webkit-tap-highlight-color: transparent;
+}
+        /* Force dark theme basics */
+        body {
+            margin: 0; padding: 0;
+            background-color: #000000; /* Pure black backing */
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Glass Card */
+        .maintenance-card {
+            background: rgba(10, 10, 10, 0.6); /* Very dark, transparent */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 60px 40px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 480px;
+            width: 90%;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5); /* Deep shadow */
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Icon with Glow */
+        .icon-box {
+            width: 80px; height: 80px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 30px auto;
+            color: #818cf8; /* Electric Purple/Blue */
+            font-size: 2.5rem;
+            box-shadow: 0 0 30px rgba(129, 140, 248, 0.2);
+            animation: pulse-glow 3s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 20px rgba(129, 140, 248, 0.1); }
+            50% { box-shadow: 0 0 40px rgba(129, 140, 248, 0.4); }
+            100% { box-shadow: 0 0 20px rgba(129, 140, 248, 0.1); }
+        }
+
+        h1 { 
+            font-size: 2.5rem; font-weight: 800; margin: 0 0 15px 0; 
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        p { 
+            color: #94a3b8; font-size: 1.05rem; line-height: 1.6; margin-bottom: 35px; 
+        }
+
+        /* Shimmer Loading Bar */
+        .status-bar {
+            width: 100%; height: 6px; background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px; overflow: hidden; margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .shimmer {
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, #818cf8, transparent);
+            transform: translateX(-100%);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            100% { transform: translateX(100%); }
+        }
+
+        /* Refresh Button */
+        .refresh-btn {
+            background: #ffffff;
+            color: #000000; 
+            padding: 14px 30px; border-radius: 50px;
+            font-weight: 700; cursor: pointer; transition: 0.2s; border: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            font-size: 1rem;
+        }
+        .refresh-btn:hover { 
+            background: #e2e8f0; 
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        
+        .contact-info { 
+            margin-top: 30px; font-size: 0.85rem; color: #64748b; 
+            border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 20px;
+        }
+        
+        
+        /* Mobile Responsiveness */
+        @media (max-width: 600px) {
+            .maintenance-card {
+                padding: 40px 20px; /* Less side padding */
+                width: 85%; /* Slightly narrower to show background */
+                max-width: 100%;
+            }
+            
+            h1 { font-size: 1.8rem; }
+            p { font-size: 0.95rem; }
+            
+            .icon-box {
+                width: 60px; height: 60px;
+                font-size: 2rem;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<!-- [THE FIX] Adding 'auth-body' class triggers stars.js to run -->
+<body class="auth-body">
+
+    <div class="maintenance-card">
+        <div class="icon-box">
+            <i class="fas fa-rocket"></i>
+        </div>
+        
+        <h1>System Upgrade</h1>
+        <p>CyberSuite is currently undergoing critical security enhancements. Your data remains encrypted and safe.</p>
+
+        <div class="status-bar">
+            <div class="shimmer"></div>
+        </div>
+
+        <button class="refresh-btn" onclick="location.reload()">
+            <i class="fas fa-sync-alt"></i> Check Status
+        </button>
+
+        <div class="contact-info">
+            Expected downtime: &lt; 15 minutes<br>
+            <strong>support@cybersuite.in</strong>
+        </div>
+    </div>
+
+    <!-- Include your Starfield Script -->
+    <script src="{{ url_for('static', filename='js/stars.js') }}"></script>
+    
+    <script>
+        // Auto-refresh every 30 seconds
+        setTimeout(() => { location.reload(); }, 30000);
+    </script>
+</body>
+</html>

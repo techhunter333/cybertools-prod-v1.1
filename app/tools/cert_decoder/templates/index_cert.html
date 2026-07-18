@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block header %}Certificate Decoder{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width: 860px;">
+  <div class="nt-hero">
+    <div class="nt-hero-icon"><i class="fas fa-certificate"></i></div>
+    <h2>Certificate / CSR Decoder</h2>
+    <p>Parse PEM certificates and CSRs in the browser. Fingerprints are computed client-side.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="cert-pem">PEM (Certificate or CSR) <span class="nt-req">required</span></label>
+    <textarea id="cert-pem" class="form-control nt-mono" rows="10" spellcheck="false"
+      placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" maxlength="200000"></textarea>
+    <p class="nt-hint" id="cert-hint">Paste a full PEM block including BEGIN/END lines.</p>
+  </div>
+
+  <div class="nt-actions nt-actions-split">
+    <button type="button" class="btn-primary nt-btn" id="cert-decode">
+      <i class="fas fa-search"></i> Decode
+    </button>
+    <button type="button" class="btn-secondary nt-btn-sm" id="cert-clear">
+      <i class="fas fa-eraser"></i> Clear
+    </button>
+  </div>
+
+  <div id="error-message" class="alert error nt-alert" style="display:none;" role="alert"></div>
+
+  <div id="result-area" class="nt-result" style="display:none;">
+    <div class="nt-result-head">
+      <h4>Details</h4>
+      <button type="button" class="btn-secondary nt-btn-sm" id="cert-copy">
+        <i class="fas fa-copy"></i> Copy
+      </button>
+    </div>
+    <pre id="cert-out" class="cs-cert-out"></pre>
+  </div>
+</div>
+
+<style>
+.nt-tool .nt-hero { text-align: center; margin-bottom: 1.5rem; }
+.nt-tool .nt-hero-icon { font-size: 2.75rem; color: var(--accent); margin-bottom: 0.5rem; }
+.nt-tool .nt-hero h2 { margin: 0; color: var(--text-main); }
+.nt-tool .nt-hero p { color: var(--text-muted); margin: 0.45rem 0 0; font-size: 0.95rem; }
+.nt-tool .form-group { margin-bottom: 1rem; }
+.nt-tool .form-group label {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-weight: 600; margin-bottom: 0.45rem; color: var(--text-main);
+}
+.nt-req {
+  font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  color: #dc2626; background: rgba(220,38,38,.1); padding: 0.1rem 0.4rem; border-radius: 999px;
+}
+.nt-hint { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--text-muted); }
+.nt-hint.is-err { color: #dc2626; }
+.nt-hint.is-ok { color: #16a34a; }
+.nt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; font-size: 0.85rem !important; }
+.nt-actions-split {
+  display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin: 0.25rem 0 0.5rem;
+}
+.nt-actions-split .nt-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.5rem;
+  flex: 1 1 auto; min-width: 10rem; width: auto !important;
+  padding: 0.85rem 1.15rem !important; border-radius: 12px !important; font-weight: 600 !important;
+}
+.nt-btn-sm {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 0.4rem;
+  width: auto !important; min-width: 6.5rem; padding: 0.55rem 0.9rem !important;
+  border-radius: 10px !important; font-size: 0.82rem !important; white-space: nowrap; flex: 0 0 auto;
+}
+.nt-alert { margin-top: 0.75rem; }
+.nt-result {
+  margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--bg-body);
+}
+.nt-result-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-bottom: 0.65rem; flex-wrap: wrap;
+}
+.nt-result-head h4 { margin: 0; font-size: 0.95rem; color: var(--text-main); }
+.cs-cert-out {
+  margin: 0; background: var(--bg-card, var(--canvas-elevated)); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; font-family: ui-monospace, monospace; font-size: 0.82rem;
+  white-space: pre-wrap; word-break: break-word; min-height: 100px; color: var(--text-main);
+  max-height: 420px; overflow: auto;
+}
+@media (max-width: 560px) {
+  .nt-actions-split { flex-direction: column; align-items: stretch; }
+  .nt-actions-split .nt-btn, .nt-actions-split .nt-btn-sm { width: 100% !important; min-width: 0; }
+}
+</style>
+
+<script>
+(function () {
+  var pemEl = document.getElementById("cert-pem");
+  var err = document.getElementById("error-message");
+  var res = document.getElementById("result-area");
+  var out = document.getElementById("cert-out");
+  var hint = document.getElementById("cert-hint");
+
+  function showErr(msg) {
+    err.textContent = msg || "";
+    err.style.display = msg ? "block" : "none";
+  }
+
+  function pemToDer(pem) {
+    var m = pem.match(/-----BEGIN ([^-]+)-----([\s\S]*?)-----END \1-----/);
+    if (!m) throw new Error("No valid PEM block found (need BEGIN … END lines).");
+    var b64 = m[2].replace(/\s+/g, "");
+    if (!b64) throw new Error("PEM block is empty.");
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64)) throw new Error("PEM body is not valid Base64.");
+    try {
+      var bin = atob(b64);
+    } catch (e) {
+      throw new Error("Failed to decode PEM Base64.");
+    }
+    if (!bin.length) throw new Error("Decoded PEM is empty.");
+    var u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return { label: m[1].trim(), der: u.buffer };
+  }
+
+  function bytesToHex(buf) {
+    return Array.from(new Uint8Array(buf)).map(function (b) {
+      return b.toString(16).padStart(2, "0");
+    }).join(":");
+  }
+
+  async function decode() {
+    showErr("");
+    res.style.display = "none";
+    var pem = pemEl.value.trim();
+    if (!pem) {
+      showErr("Paste a PEM block first.");
+      hint.textContent = "PEM is required.";
+      hint.className = "nt-hint is-err";
+      return;
+    }
+    if (!/BEGIN /.test(pem) || !/END /.test(pem)) {
+      showErr("PEM must include -----BEGIN …----- and -----END …----- lines.");
+      hint.textContent = "Missing BEGIN/END markers.";
+      hint.className = "nt-hint is-err";
+      return;
+    }
+    try {
+      if (!window.crypto || !crypto.subtle) throw new Error("Web Crypto not available.");
+      var parsed = pemToDer(pem);
+      var label = parsed.label.toUpperCase();
+      var isCert = label.indexOf("CERTIFICATE") >= 0 && label.indexOf("REQUEST") < 0;
+      var isCsr = label.indexOf("CERTIFICATE REQUEST") >= 0 || label.indexOf("NEW CERTIFICATE REQUEST") >= 0;
+
+      var lines = [];
+      lines.push("Label: " + parsed.label);
+      lines.push("Type: " + (isCert ? "X.509 Certificate" : isCsr ? "Certificate Signing Request (CSR)" : "PEM (" + parsed.label + ")"));
+      lines.push("DER size: " + parsed.der.byteLength + " bytes");
+      lines.push("SHA-256 fingerprint: " + bytesToHex(await crypto.subtle.digest("SHA-256", parsed.der)));
+      lines.push("SHA-1 fingerprint: " + bytesToHex(await crypto.subtle.digest("SHA-1", parsed.der)));
+
+      if (isCert) {
+        try {
+          if (typeof X509Certificate !== "undefined") {
+            var cert = new X509Certificate(pem);
+            lines.push("");
+            lines.push("Subject: " + (cert.subject || "—"));
+            lines.push("Issuer: " + (cert.issuer || "—"));
+            lines.push("Valid from: " + (cert.validFrom || "—"));
+            lines.push("Valid to: " + (cert.validTo || "—"));
+            lines.push("Serial: " + (cert.serialNumber || "—"));
+          } else {
+            lines.push("");
+            lines.push("Note: Subject/issuer fields need a browser with X509Certificate.");
+            lines.push("Tip: openssl x509 -in cert.pem -noout -text");
+          }
+        } catch (e2) {
+          lines.push("");
+          lines.push("Field parse limited: " + (e2.message || e2));
+        }
+      } else if (isCsr) {
+        lines.push("");
+        lines.push("CSR detected. Fingerprints computed client-side.");
+        lines.push("Tip: openssl req -in csr.pem -noout -text");
+      }
+
+      out.textContent = lines.join("\n");
+      res.style.display = "block";
+      hint.textContent = "Decoded successfully.";
+      hint.className = "nt-hint is-ok";
+      if (window.CyberToast) CyberToast.success("Decoded");
+    } catch (e) {
+      showErr(e.message || "Decode failed");
+      hint.textContent = e.message || "Decode failed";
+      hint.className = "nt-hint is-err";
+    }
+  }
+
+  document.getElementById("cert-decode").addEventListener("click", decode);
+  document.getElementById("cert-clear").addEventListener("click", function () {
+    pemEl.value = "";
+    showErr("");
+    res.style.display = "none";
+    out.textContent = "";
+    hint.textContent = "Paste a full PEM block including BEGIN/END lines.";
+    hint.className = "nt-hint";
+  });
+  document.getElementById("cert-copy").addEventListener("click", function () {
+    var t = out.textContent || "";
+    if (!t) {
+      if (window.CyberToast && CyberToast.error) CyberToast.error("Nothing to copy");
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(t).then(function () {
+        if (window.CyberToast) CyberToast.success("Copied");
+      });
+    }
+  });
+  pemEl.addEventListener("input", function () {
+    if (!pemEl.value.trim()) {
+      hint.textContent = "Paste a full PEM block including BEGIN/END lines.";
+      hint.className = "nt-hint";
+    }
+  });
+})();
+</script>
+{% endblock %}

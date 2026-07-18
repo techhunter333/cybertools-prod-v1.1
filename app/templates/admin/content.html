@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block header %}Admin · Content{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Shared content</h3>
+      <p class="admin-page-sub">Metadata only — never decrypts pastes or files</p>
+    </div>
+    <form method="POST" action="{{ url_for('admin.content_purge_expired') }}" onsubmit="return confirm('Delete all expired pastes and files?');">
+      <button type="submit" class="btn-primary admin-btn admin-btn-danger">
+        <i class="fas fa-broom"></i> Purge expired ({{ paste_expired + file_expired }})
+      </button>
+    </form>
+  </div>
+
+  <div class="admin-stats admin-stats-4">
+    <div class="admin-stat"><div class="stat-value">{{ paste_total }}</div><div class="stat-label">Pastes</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ paste_expired }}</div><div class="stat-label">Expired pastes</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ file_total }}</div><div class="stat-label">Shared files</div></div>
+    <div class="admin-stat"><div class="stat-value">{{ short_total }}</div><div class="stat-label">Short links</div></div>
+  </div>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Pastes (latest 100)</h4></header>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>ID</th><th>Created</th><th>Expires</th><th>Email lock</th><th></th></tr></thead>
+        <tbody>
+          {% for p in pastes %}
+          <tr>
+            <td class="admin-mono">{{ p.id[:8] }}…</td>
+            <td class="admin-muted">{{ p.created_at }}</td>
+            <td class="admin-muted">{{ p.expires_at or 'never' }}</td>
+            <td class="admin-muted">{{ p.allowed_email or '—' }}</td>
+            <td class="admin-actions-cell">
+              <form method="POST" action="{{ url_for('admin.content_delete_paste', paste_id=p.id) }}" onsubmit="return confirm('Delete paste?');">
+                <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="admin-empty">No pastes.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Encrypted files (latest 100)</h4></header>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Filename</th><th>Created</th><th>Expires</th><th>Protected</th><th></th></tr></thead>
+        <tbody>
+          {% for f in files %}
+          <tr>
+            <td>{{ f.filename }}</td>
+            <td class="admin-muted">{{ f.created_at }}</td>
+            <td class="admin-muted">{{ f.expires_at or '—' }}</td>
+            <td class="admin-muted">{% if f.password_hash %}password{% endif %}{% if f.allowed_email %} · {{ f.allowed_email }}{% endif %}{% if not f.password_hash and not f.allowed_email %}—{% endif %}</td>
+            <td class="admin-actions-cell">
+              <form method="POST" action="{{ url_for('admin.content_delete_file', file_id=f.id) }}" onsubmit="return confirm('Delete file?');">
+                <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="admin-empty">No shared files.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-panel">
+    <header class="admin-panel-head"><h4>Short URLs (latest 100)</h4></header>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Code</th><th>Destination</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          {% for s in shorts %}
+          <tr>
+            <td class="admin-mono">/s/{{ s.short_code }}</td>
+            <td class="admin-email" style="max-width:28rem">{{ s.long_url }}</td>
+            <td class="admin-muted">{{ s.created_at }}</td>
+            <td class="admin-actions-cell">
+              <form method="POST" action="{{ url_for('admin.content_delete_short', sid=s.id) }}" onsubmit="return confirm('Delete short link?');">
+                <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="admin-empty">No short links.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

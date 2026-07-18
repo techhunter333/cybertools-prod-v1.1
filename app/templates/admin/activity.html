@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block header %}Admin · Activity{% endblock %}
+{% block dashboard_actions %}
+<div class="dashboard-actions"><span class="status-badge admin-root-badge"><i class="fas fa-lock"></i> Root</span></div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  {% include "admin/_nav.html" %}
+  <div class="admin-page-head">
+    <div>
+      <h3 class="admin-page-title">Activity log</h3>
+      <p class="admin-page-sub">{{ total }} matching event{{ 's' if total != 1 else '' }}</p>
+    </div>
+    <form method="GET" class="admin-toolbar">
+      <input type="search" name="q" class="form-control admin-search-input" placeholder="Action or IP…" value="{{ q or '' }}">
+      <input type="search" name="user" class="form-control admin-search-input" placeholder="Username / email…" value="{{ user_q or '' }}">
+      <button type="submit" class="btn-primary admin-search-btn">Filter</button>
+      <a href="{{ url_for('admin.activity_export', q=q, user=user_q) }}" class="btn-primary admin-btn admin-btn-secondary">
+        <i class="fas fa-download"></i> CSV
+      </a>
+    </form>
+  </div>
+
+  <section class="admin-panel">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Action</th>
+            <th>IP</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log, user in rows %}
+          <tr>
+            <td><a href="{{ url_for('admin.user_detail', user_id=user.id) }}">{{ user.username }}</a></td>
+            <td>{{ log.action }}</td>
+            <td class="admin-mono">{{ log.ip_address or '—' }}</td>
+            <td class="admin-time utc-time" data-utc="{{ log.timestamp.isoformat() }}Z">{{ log.timestamp }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="admin-empty">No activity matches.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="admin-pager">
+      <span>Page {{ page }} / {{ pages }}</span>
+      <span>
+        <a class="{{ 'is-disabled' if page <= 1 else '' }}" href="{{ url_for('admin.activity', q=q, user=user_q, page=page-1) }}">← Prev</a>
+        <a class="{{ 'is-disabled' if page >= pages else '' }}" href="{{ url_for('admin.activity', q=q, user=user_q, page=page+1) }}">Next →</a>
+      </span>
+    </div>
+    {% endif %}
+  </section>
+</div>
+<script>
+document.querySelectorAll('.utc-time').forEach(el => {
+  const t = el.getAttribute('data-utc'); if (!t) return;
+  const d = new Date(t); if (!isNaN(d)) el.textContent = d.toLocaleString();
+});
+</script>
+{% endblock %}

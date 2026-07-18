@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block header %}Base64 File{% endblock %}
+{% block content %}
+<div class="tool-wrapper nt-tool" style="max-width:760px">
+  <div class="nt-hero" style="text-align:center;margin-bottom:1.25rem">
+    <div style="font-size:2.6rem;color:var(--accent)"><i class="fas fa-file-code"></i></div>
+    <h2 style="margin:0">Base64 File</h2>
+    <p style="color:var(--text-muted);margin:.4rem 0 0">Encode a file to Base64 or decode Base64 back to a downloadable file — client-side only.</p>
+  </div>
+  <div class="operation-selector nt-seg" role="group">
+    <button type="button" class="op-btn active" id="mode-enc" data-mode="enc">Encode file → Base64</button>
+    <button type="button" class="op-btn" id="mode-dec" data-mode="dec">Decode Base64 → file</button>
+  </div>
+  <div id="enc-panel">
+    <div class="form-group"><label>File</label><input type="file" id="file-in" class="form-control"></div>
+    <button type="button" class="btn-primary full-width" id="btn-enc"><i class="fas fa-lock"></i> Encode</button>
+  </div>
+  <div id="dec-panel" style="display:none">
+    <div class="form-group"><label>Base64 text</label><textarea id="b64-in" class="form-control" rows="8" spellcheck="false"></textarea></div>
+    <div class="form-group"><label>Filename for download</label><input type="text" id="out-name" class="form-control" value="decoded.bin"></div>
+    <button type="button" class="btn-primary full-width" id="btn-dec"><i class="fas fa-unlock"></i> Decode &amp; download</button>
+  </div>
+  <div id="result-area" style="display:none;margin-top:1rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.5rem">
+      <h4 style="margin:0">Output</h4>
+      <button type="button" class="btn-secondary" id="btn-copy" style="width:auto">Copy</button>
+    </div>
+    <textarea id="out" class="form-control" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:.82rem"></textarea>
+  </div>
+  <div id="err" class="alert error" style="display:none;margin-top:1rem"></div>
+</div>
+<script>
+(function(){
+  var mode="enc";
+  function showErr(m){var e=document.getElementById("err");e.textContent=m||"";e.style.display=m?"block":"none";}
+  function toast(m,t){if(window.CyberToast){if(t==="error"&&CyberToast.error)return CyberToast.error(m);if(CyberToast.success)return CyberToast.success(m);}}
+  function setMode(m){
+    mode=m;
+    document.getElementById("mode-enc").classList.toggle("active",m==="enc");
+    document.getElementById("mode-dec").classList.toggle("active",m==="dec");
+    document.getElementById("enc-panel").style.display=m==="enc"?"":"none";
+    document.getElementById("dec-panel").style.display=m==="dec"?"":"none";
+    document.getElementById("result-area").style.display="none";
+    showErr("");
+  }
+  document.getElementById("mode-enc").onclick=function(){setMode("enc");};
+  document.getElementById("mode-dec").onclick=function(){setMode("dec");};
+  function b64FromBuf(buf){
+    var u=new Uint8Array(buf),s="",CHUNK=0x8000;
+    for(var i=0;i<u.length;i+=CHUNK){s+=String.fromCharCode.apply(null,u.subarray(i,i+CHUNK));}
+    return btoa(s);
+  }
+  document.getElementById("btn-enc").onclick=function(){
+    showErr("");
+    var f=document.getElementById("file-in").files[0];
+    if(!f){showErr("Choose a file first.");return;}
+    if(f.size>8*1024*1024){showErr("Max 8 MB for in-browser Base64.");return;}
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var b64=b64FromBuf(r.result);
+        document.getElementById("out").value=b64;
+        document.getElementById("result-area").style.display="block";
+        toast("Encoded","success");
+      }catch(e){showErr(e.message||"Encode failed");}
+    };
+    r.readAsArrayBuffer(f);
+  };
+  document.getElementById("btn-dec").onclick=function(){
+    showErr("");
+    var raw=(document.getElementById("b64-in").value||"").replace(/\s+/g,"");
+    if(!raw){showErr("Paste Base64 first.");return;}
+    try{
+      var bin=atob(raw);
+      var u=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      var name=document.getElementById("out-name").value.trim()||"decoded.bin";
+      var blob=new Blob([u]);
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download=name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      document.getElementById("out").value="Downloaded "+name+" ("+u.length+" bytes)";
+      document.getElementById("result-area").style.display="block";
+      toast("Downloaded","success");
+    }catch(e){showErr("Invalid Base64");}
+  };
+  document.getElementById("btn-copy").onclick=function(){
+    var t=document.getElementById("out").value;
+    if(t&&navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast("Copied","success");});
+  };
+})();
+</script>
+{% endblock %}
