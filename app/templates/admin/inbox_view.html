@@ -10,7 +10,7 @@
   <div class="admin-page-head">
     <div>
       <h3 class="admin-page-title">Message from {{ msg.name or 'Anonymous' }}</h3>
-      <p class="admin-page-sub">{{ msg.email }} · {{ msg.created_at | string | format_datetime if msg.created_at else '' }}</p>
+      <p class="admin-page-sub">{{ msg.email }} · {{ msg.created_at|format_datetime if msg.created_at else '' }}</p>
     </div>
     <a href="{{ url_for('admin.inbox') }}" class="admin-muted">← Inbox</a>
   </div>
@@ -20,7 +20,10 @@
       <dl class="admin-kv">
         <dt>Name</dt><dd>{{ msg.name or '—' }}</dd>
         <dt>Email</dt><dd><a href="mailto:{{ msg.email }}">{{ msg.email }}</a></dd>
-        <dt>Received</dt><dd>{{ msg.created_at | string | format_datetime if msg.created_at else '—' }}</dd>
+        <dt>Received</dt>
+        <dd class="admin-time" title="UTC: {{ msg.created_at|format_datetime('utc') if msg.created_at else '' }}">
+          {{ msg.created_at|format_datetime if msg.created_at else '—' }}
+        </dd>
       </dl>
       <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
       <p class="admin-msg-body">{{ msg.message }}</p>

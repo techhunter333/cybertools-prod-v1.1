@@ -365,18 +365,80 @@ def create_app():
         csrf.exempt(_bp)
 
     # --- FILTERS & PROCESSORS ---
-    @app.template_filter('format_datetime')
-    def format_datetime(value, format='medium'):
-        if not value: return ""
+    def _parse_dt(value):
+        """Normalize DB/string timestamps to timezone-aware UTC datetime."""
+        from datetime import datetime, timezone
+        if value is None or value == "":
+            return None
+        if isinstance(value, datetime):
+            dt = value
+        else:
+            s = str(value).strip()
+            if not s or s.lower() in ("none", "null"):
+                return None
+            # Normalize common SQL / ISO variants
+            s = s.replace("Z", "+00:00")
+            if " " in s and "T" not in s:
+                s = s.replace(" ", "T", 1)
+            try:
+                dt = datetime.fromisoformat(s)
+            except ValueError:
+                for fmt in (
+                    "%Y-%m-%d %H:%M:%S.%f",
+                    "%Y-%m-%d %H:%M:%S",
+                    "%Y-%m-%dT%H:%M:%S.%f",
+                    "%Y-%m-%dT%H:%M:%S",
+                    "%Y-%m-%d",
+                ):
+                    try:
+                        dt = datetime.strptime(str(value).strip(), fmt)
+                        break
+                    except ValueError:
+                        dt = None
+                if dt is None:
+                    return None
+        if dt.tzinfo is None:
+            # Models store naive UTC (datetime.utcnow)
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+
+    @app.template_filter("format_datetime")
+    def format_datetime(value, format="full"):
+        """
+        Exact admin-friendly timestamps.
+        Stored as UTC; displayed in IST (UTC+5:30) with seconds.
+        format: full | medium | short | iso | utc
+        """
+        from datetime import timedelta, timezone
+        dt = _parse_dt(value)
+        if not dt:
+            return "—"
         try:
-            if isinstance(value, str):
-                from datetime import datetime
-                dt = datetime.fromisoformat(str(value))
-            else:
-                dt = value
-            return dt.strftime("%b %d, %Y at %I:%M %p")
+            ist = timezone(timedelta(hours=5, minutes=30))
+            local = dt.astimezone(ist)
+            if format == "iso":
+                return local.strftime("%Y-%m-%d %H:%M:%S") + " IST"
+            if format == "utc":
+                utc = dt.astimezone(timezone.utc)
+                return utc.strftime("%Y-%m-%d %H:%M:%S") + " UTC"
+            if format == "short":
+                return local.strftime("%d %b %Y")
+            if format == "medium":
+                # Minutes only (legacy compact)
+                return local.strftime("%d %b %Y, %I:%M %p") + " IST"
+            # full — exact time with seconds (default)
+            return local.strftime("%d %b %Y, %I:%M:%S %p") + " IST"
         except Exception:
             return str(value)
+
+    @app.template_filter("format_datetime_iso")
+    def format_datetime_iso(value):
+        """ISO-8601 UTC string for data-utc attributes / machine use."""
+        from datetime import timezone
+        dt = _parse_dt(value)
+        if not dt:
+            return ""
+        return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # Error Handlers
     @app.errorhandler(404)

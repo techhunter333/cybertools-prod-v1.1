@@ -49,7 +49,7 @@
               <div class="admin-muted">{{ m.email }}</div>
             </td>
             <td class="admin-muted">{{ (m.message or '')[:100] }}{% if m.message and m.message|length > 100 %}…{% endif %}</td>
-            <td class="admin-time">{{ m.created_at | string | format_datetime if m.created_at else '—' }}</td>
+            <td class="admin-time" title="UTC: {{ m.created_at|format_datetime('utc') if m.created_at else '' }}">{{ m.created_at|format_datetime if m.created_at else '—' }}</td>
             <td class="admin-actions-cell">
               <a href="{{ url_for('admin.inbox_view', msg_id=m.id) }}" class="admin-icon-btn" style="color:var(--accent);text-decoration:none" title="Open"><i class="fas fa-eye"></i></a>
               <form method="POST" action="{{ url_for('admin.inbox_delete', msg_id=m.id) }}" style="display:inline" onsubmit="return confirm('Delete message?');">

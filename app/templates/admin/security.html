@@ -50,7 +50,7 @@
             <td>{% if u %}<a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.username }}</a>{% else %}#{{ log.user_id }}{% endif %}</td>
             <td>{{ log.action }}</td>
             <td class="admin-mono">{{ log.ip_address or '—' }}</td>
-            <td class="admin-time">{{ log.timestamp }}</td>
+            <td class="admin-time" title="UTC: {{ log.timestamp|format_datetime('utc') if log.timestamp else '' }}">{{ log.timestamp|format_datetime if log.timestamp else '—' }}</td>
           </tr>
           {% else %}
           <tr><td colspan="4" class="admin-empty">No matching logs.</td></tr>

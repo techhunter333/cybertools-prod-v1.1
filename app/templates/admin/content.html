@@ -36,8 +36,8 @@
           {% for p in pastes %}
           <tr>
             <td class="admin-mono">{{ p.id[:8] }}…</td>
-            <td class="admin-muted">{{ p.created_at }}</td>
-            <td class="admin-muted">{{ p.expires_at or 'never' }}</td>
+            <td class="admin-time" title="UTC: {{ p.created_at|format_datetime('utc') if p.created_at else '' }}">{{ p.created_at|format_datetime if p.created_at else '—' }}</td>
+            <td class="admin-time">{{ p.expires_at|format_datetime if p.expires_at else 'never' }}</td>
             <td class="admin-muted">{{ p.allowed_email or '—' }}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_paste', paste_id=p.id) }}" onsubmit="return confirm('Delete paste?');">
@@ -63,8 +63,8 @@
           {% for f in files %}
           <tr>
             <td>{{ f.filename }}</td>
-            <td class="admin-muted">{{ f.created_at }}</td>
-            <td class="admin-muted">{{ f.expires_at or '—' }}</td>
+            <td class="admin-time" title="UTC: {{ f.created_at|format_datetime('utc') if f.created_at else '' }}">{{ f.created_at|format_datetime if f.created_at else '—' }}</td>
+            <td class="admin-time">{{ f.expires_at|format_datetime if f.expires_at else '—' }}</td>
             <td class="admin-muted">{% if f.password_hash %}password{% endif %}{% if f.allowed_email %} · {{ f.allowed_email }}{% endif %}{% if not f.password_hash and not f.allowed_email %}—{% endif %}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_file', file_id=f.id) }}" onsubmit="return confirm('Delete file?');">
@@ -91,7 +91,7 @@
           <tr>
             <td class="admin-mono">/s/{{ s.short_code }}</td>
             <td class="admin-email" style="max-width:28rem">{{ s.long_url }}</td>
-            <td class="admin-muted">{{ s.created_at }}</td>
+            <td class="admin-time" title="UTC: {{ s.created_at|format_datetime('utc') if s.created_at else '' }}">{{ s.created_at|format_datetime if s.created_at else '—' }}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_short', sid=s.id) }}" onsubmit="return confirm('Delete short link?');">
             {% include "partials/csrf_field.html" %}
