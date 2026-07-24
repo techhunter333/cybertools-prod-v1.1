@@ -1,5 +1,5 @@
 /* CyberSuite service worker — stronger offline shell + static tool assets */
-var CACHE = "cybersuite-shell-v4";
+var CACHE = "cybersuite-shell-v5";
 var SHELL = [
   "/static/css/style.css",
   "/static/css/theme-subguard.css",

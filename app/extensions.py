@@ -22,7 +22,15 @@ _announcement_cache = {"t": 0.0, "data": None}
 _favorites_cache = {}  # user_id -> (time, favs)
 
 
-def cache_get_visitor(ttl=120.0):
+# Longer TTLs = fewer heavy COUNT/DISTINCT queries under load
+VISITOR_STATS_TTL = 300.0   # 5 minutes
+ANNOUNCEMENT_TTL = 120.0    # 2 minutes
+FAVORITES_TTL = 120.0       # 2 minutes
+
+
+def cache_get_visitor(ttl=None):
+    if ttl is None:
+        ttl = VISITOR_STATS_TTL
     now = time.time()
     if _visitor_stats_cache["data"] is not None and now - _visitor_stats_cache["t"] < ttl:
         return _visitor_stats_cache["data"]
@@ -34,7 +42,9 @@ def cache_set_visitor(data):
     _visitor_stats_cache["t"] = time.time()
 
 
-def cache_get_announcement(ttl=60.0):
+def cache_get_announcement(ttl=None):
+    if ttl is None:
+        ttl = ANNOUNCEMENT_TTL
     now = time.time()
     if now - _announcement_cache["t"] < ttl:
         return True, _announcement_cache["data"]  # hit (even if None)
@@ -46,7 +56,9 @@ def cache_set_announcement(data):
     _announcement_cache["t"] = time.time()
 
 
-def cache_get_favorites(user_id, ttl=45.0):
+def cache_get_favorites(user_id, ttl=None):
+    if ttl is None:
+        ttl = FAVORITES_TTL
     hit = _favorites_cache.get(user_id)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]

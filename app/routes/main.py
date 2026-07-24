@@ -137,6 +137,39 @@ def health():
     )
 
 
+@bp.route('/api/visitor-stats')
+def visitor_stats():
+    """
+    Footer live stats — async so page HTML never waits on COUNT(DISTINCT).
+    Cached ~5 minutes in-process.
+    """
+    from app.extensions import cache_get_visitor, cache_set_visitor
+    from sqlalchemy import func, distinct
+
+    cached = cache_get_visitor()
+    if cached is not None:
+        resp = jsonify(cached)
+        resp.headers["Cache-Control"] = "public, max-age=60"
+        return resp
+
+    try:
+        now_utc = datetime.utcnow()
+        now_ist = now_utc + timedelta(hours=5, minutes=30)
+        start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+        start_of_today_utc = start_of_today_ist - timedelta(hours=5, minutes=30)
+        total_visits = db.session.query(func.count(distinct(SiteVisit.ip_address))).scalar() or 0
+        today_visits = (
+            SiteVisit.query.filter(SiteVisit.timestamp >= start_of_today_utc).count() or 0
+        )
+        data = {"visitor_total": int(total_visits), "visitor_today": int(today_visits)}
+        cache_set_visitor(data)
+        resp = jsonify(data)
+        resp.headers["Cache-Control"] = "public, max-age=60"
+        return resp
+    except Exception as e:
+        return jsonify({"visitor_total": 0, "visitor_today": 0, "error": str(e)}), 200
+
+
 @bp.route('/about')
 def about():
     return render_template('about.html')

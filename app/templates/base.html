@@ -38,12 +38,19 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    {# display=swap avoids FOIT; Inter is non-blocking after first paint on cache hit #}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}">
+    {# Admin CSS only on /admin — saves ~20KB parse on every other page #}
+    {% if load_admin_css %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}">
     <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
@@ -348,11 +355,11 @@
                             <h4>Live Stats</h4>
                             <div class="stat-row">
                                 <span><i class="fas fa-users"></i> Total Visits:</span>
-                                <span class="stat-num">{{ visitor_total }}</span>
+                                <span class="stat-num" id="cs-visitor-total">…</span>
                             </div>
                             <div class="stat-row">
                                 <span><i class="fas fa-chart-line"></i> Today:</span>
-                                <span class="stat-num">{{ visitor_today }}</span>
+                                <span class="stat-num" id="cs-visitor-today">…</span>
                             </div>
                         </div>
 
@@ -408,15 +415,63 @@
       }
     })();
     </script>
-    <script src="{{ url_for('static', filename='js/tools-catalog.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/tools-help.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/toasts.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/app-features.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/stars.js') }}"></script>
+    {# Core scripts deferred — HTML paints first; order preserved among deferred files #}
+    <script defer src="{{ url_for('static', filename='js/tools-catalog.js') }}"></script>
+    {# tools-help (~24KB) only on tool pages, not dashboard/docs/auth #}
+    {% if load_tools_help %}
+    <script defer src="{{ url_for('static', filename='js/tools-help.js') }}"></script>
+    {% endif %}
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/toasts.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/app-features.js') }}"></script>
+    {% if load_stars_js %}
+    <script defer src="{{ url_for('static', filename='js/stars.js') }}"></script>
+    {% endif %}
     <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
+      // Async footer stats — never blocks first paint
+      (function () {
+        var totalEl = document.getElementById("cs-visitor-total");
+        var todayEl = document.getElementById("cs-visitor-today");
+        if (!totalEl && !todayEl) return;
+        function fill(data) {
+          if (totalEl) totalEl.textContent = data.visitor_total != null ? data.visitor_total : "0";
+          if (todayEl) todayEl.textContent = data.visitor_today != null ? data.visitor_today : "0";
+        }
+        try {
+          var cached = sessionStorage.getItem("cs_visitor_stats");
+          if (cached) {
+            var o = JSON.parse(cached);
+            if (o && o.t && Date.now() - o.t < 120000) fill(o);
+          }
+        } catch (e) {}
+        var run = function () {
+          fetch("{{ url_for('main.visitor_stats') }}", { credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              fill(data);
+              try {
+                sessionStorage.setItem(
+                  "cs_visitor_stats",
+                  JSON.stringify({
+                    visitor_total: data.visitor_total,
+                    visitor_today: data.visitor_today,
+                    t: Date.now(),
+                  })
+                );
+              } catch (e2) {}
+            })
+            .catch(function () {
+              if (totalEl && totalEl.textContent === "…") totalEl.textContent = "—";
+              if (todayEl && todayEl.textContent === "…") todayEl.textContent = "—";
+            });
+        };
+        if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 2500 });
+        else setTimeout(run, 400);
+      })();
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
           navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}").catch(function () {});
         });
       }

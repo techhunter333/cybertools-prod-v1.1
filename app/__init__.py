@@ -100,6 +100,9 @@ def create_app():
         WTF_CSRF_TIME_LIMIT=None,  # session-bound; avoid mid-form expiry on long admin pages
         WTF_CSRF_HEADERS=["X-CSRFToken", "X-CSRF-Token"],
         WTF_CSRF_SSL_STRICT=not is_local,
+
+        # Browser cache for /static (1 week). Bump filenames or SW version when shipping asset changes.
+        SEND_FILE_MAX_AGE_DEFAULT=604800,
     )
 
     # [CRITICAL] Fix for HTTPS on PythonAnywhere/Nginx
@@ -200,7 +203,17 @@ def create_app():
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        # Request-local memoization (Flask-Login may call loader more than once)
+        from flask import g
+        key = "_cs_user_%s" % user_id
+        if key in g:
+            return getattr(g, key)
+        try:
+            user = db.session.get(User, int(user_id))
+        except Exception:
+            user = User.query.get(int(user_id))
+        setattr(g, key, user)
+        return user
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -457,74 +470,111 @@ def create_app():
 
     def _skip_heavy_context():
         ep = request.endpoint or ""
-        return (not ep) or ("static" in ep) or ep.endswith(".static")
+        if (not ep) or ("static" in ep) or ep.endswith(".static"):
+            return True
+        # JSON/API endpoints don't need sidebar favorites / footer stats
+        path = request.path or ""
+        if path.startswith("/api/") or path.startswith("/admin/api/"):
+            return True
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return True
+        return False
 
-    # 2. Footer visitor stats (cached — COUNT DISTINCT is expensive)
+    def _asset_flags():
+        """Which heavy front-end assets this page needs."""
+        path = (request.path or "/").rstrip("/") or "/"
+        is_auth = path.startswith("/auth")
+        is_admin = path.startswith("/admin")
+        is_doc = path in (
+            "/faq", "/about", "/contact", "/privacy", "/terms", "/security",
+            "/security-checklist", "/privacy-map", "/activity",
+        ) or path.startswith("/auth")
+        is_dashboard = path in ("/", "/dashboard")
+        # Tool pages = logged-in app routes that are not dashboard/docs/admin
+        load_tools_help = (
+            not is_auth
+            and not is_admin
+            and not is_doc
+            and not is_dashboard
+            and path not in ("/health",)
+        )
+        return dict(
+            load_admin_css=is_admin,
+            load_tools_help=load_tools_help,
+            load_stars_js=is_auth,
+            is_dashboard=is_dashboard,
+        )
+
+    # ONE context processor for light flags + cached sidebar data (fewer hooks)
     @app.context_processor
-    def inject_footer_stats():
-        from app.extensions import cache_get_visitor, cache_set_visitor
+    def inject_page_context():
+        from flask_login import current_user
+        from app.extensions import (
+            cache_get_favorites,
+            cache_set_favorites,
+            cache_get_announcement,
+            cache_set_announcement,
+        )
+
+        flags = _asset_flags()
+        # Footer stats load async via /api/visitor-stats — never block HTML on COUNT DISTINCT
+        out = dict(
+            visitor_total=None,
+            visitor_today=None,
+            user_favorites=[],
+            site_announcement=None,
+            **flags,
+        )
         if _skip_heavy_context():
-            return dict(visitor_total=0, visitor_today=0)
-        cached = cache_get_visitor(120.0)
-        if cached is not None:
-            return dict(cached)
-        from app.models import SiteVisit
-        from datetime import datetime, timedelta
-        from sqlalchemy import func, distinct
-        try:
-            now_utc = datetime.utcnow()
-            now_ist = now_utc + timedelta(hours=5, minutes=30)
-            start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
-            start_of_today_utc = start_of_today_ist - timedelta(hours=5, minutes=30)
-            total_visits = db.session.query(func.count(distinct(SiteVisit.ip_address))).scalar() or 0
-            today_visits = SiteVisit.query.filter(SiteVisit.timestamp >= start_of_today_utc).count() or 0
-            data = dict(visitor_total=total_visits, visitor_today=today_visits)
-            cache_set_visitor(data)
-            return data
-        except Exception as e:
-            app.logger.warning("Stats Error: %s", e)
-            return dict(visitor_total=0, visitor_today=0)
+            return out
 
-    # Global Favorites (cached per user — was queried on EVERY page, often twice)
-    @app.context_processor
-    def inject_favorites():
-        from flask_login import current_user
-        from app.extensions import cache_get_favorites, cache_set_favorites
-        if _skip_heavy_context() or not current_user.is_authenticated:
-            return dict(user_favorites=[])
-        uid = current_user.id
-        hit = cache_get_favorites(uid, 45.0)
-        if hit is not None:
-            return dict(user_favorites=hit)
-        from .models import Favorite
-        try:
-            favs = Favorite.query.filter_by(user_id=uid).all()
-            cache_set_favorites(uid, favs)
-            return dict(user_favorites=favs)
-        except Exception:
-            return dict(user_favorites=[])
+        if current_user.is_authenticated:
+            uid = current_user.id
+            hit = cache_get_favorites(uid)
+            if hit is not None:
+                out["user_favorites"] = hit
+            else:
+                try:
+                    from .models import Favorite
+                    favs = Favorite.query.filter_by(user_id=uid).all()
+                    cache_set_favorites(uid, favs)
+                    out["user_favorites"] = favs
+                except Exception:
+                    out["user_favorites"] = []
 
-    @app.context_processor
-    def inject_site_announcement():
-        """Site-wide banner for signed-in users (managed in Admin → Banner)."""
-        from flask_login import current_user
-        from app.extensions import cache_get_announcement, cache_set_announcement
-        if _skip_heavy_context() or not current_user.is_authenticated:
-            return dict(site_announcement=None)
-        hit, ann = cache_get_announcement(60.0)
-        if hit:
-            return dict(site_announcement=ann)
+            ok, ann = cache_get_announcement()
+            if ok:
+                out["site_announcement"] = ann
+            else:
+                try:
+                    from .models import SiteAnnouncement
+                    ann = (
+                        SiteAnnouncement.query.filter_by(is_active=True)
+                        .order_by(SiteAnnouncement.updated_at.desc())
+                        .first()
+                    )
+                    cache_set_announcement(ann)
+                    out["site_announcement"] = ann
+                except Exception:
+                    out["site_announcement"] = None
+
+        return out
+
+    @app.after_request
+    def add_cache_headers(response):
+        """Long-cache hashed static assets; keep HTML short-lived."""
         try:
-            from .models import SiteAnnouncement
-            ann = (
-                SiteAnnouncement.query.filter_by(is_active=True)
-                .order_by(SiteAnnouncement.updated_at.desc())
-                .first()
-            )
-            cache_set_announcement(ann)
-            return dict(site_announcement=ann)
+            path = request.path or ""
+            if path.startswith("/static/"):
+                response.headers["Cache-Control"] = "public, max-age=604800, immutable"
+            elif response.content_type and "text/html" in response.content_type:
+                # Avoid stale HTML after deploys; still allow bfcache
+                response.headers.setdefault(
+                    "Cache-Control", "no-cache, private"
+                )
         except Exception:
-            return dict(site_announcement=None)
+            pass
+        return response
 
 
 
@@ -534,33 +584,28 @@ def create_app():
     # [TEST FIX] Simple Maintenance Check
     @app.before_request
     def check_maintenance():
-        if os.environ.get('MAINTENANCE_MODE') == 'True':
-            # Allow static files to load (CSS/JS)
-            if request.endpoint and 'static' in request.endpoint:
-                return
-
-            # Allow auth login + static so admins can sign in; block rest of site
-            if request.endpoint and (
-                request.endpoint.startswith("auth.")
-                or "static" in (request.endpoint or "")
+        # Fast path: maintenance almost always off
+        if os.environ.get("MAINTENANCE_MODE", "").strip() not in ("True", "true", "1", "yes"):
+            return
+        if request.endpoint and "static" in (request.endpoint or ""):
+            return
+        if request.endpoint and (
+            request.endpoint.startswith("auth.")
+            or "static" in (request.endpoint or "")
+        ):
+            return
+        try:
+            from flask_login import current_user
+            if (
+                current_user.is_authenticated
+                and getattr(current_user, "is_admin", False)
+                and request.endpoint
+                and request.endpoint.startswith("admin.")
             ):
                 return
-            # Admins who are already logged in may reach admin while maintenance is on
-            try:
-                from flask_login import current_user
-                if (
-                    current_user.is_authenticated
-                    and getattr(current_user, "is_admin", False)
-                    and request.endpoint
-                    and request.endpoint.startswith("admin.")
-                ):
-                    return
-            except Exception:
-                pass
-
-            return render_template('errors/maintenance.html'), 503
-
-
+        except Exception:
+            pass
+        return render_template("errors/maintenance.html"), 503
 
     # [THE ULTIMATE FIX] Enforce Midnight IST Logout
     @app.before_request
@@ -569,8 +614,11 @@ def create_app():
         from flask import session, flash, redirect, url_for, request, make_response
         from datetime import datetime, timedelta
 
+        ep = request.endpoint or ""
+        if "static" in ep:
+            return
         # Only check if they are currently considered logged in
-        if current_user.is_authenticated and request.endpoint and 'static' not in request.endpoint:
+        if current_user.is_authenticated:
 
             # 1. What is the date right now in IST?
             now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
@@ -578,6 +626,9 @@ def create_app():
 
             # 2. When did they log in?
             login_date = session.get('login_date_ist')
+            # Fast path: same calendar day — zero work
+            if login_date == current_date_str:
+                return
 
             # 3. If dates don't match (Midnight passed or old session)
             if login_date != current_date_str:
