@@ -1,14 +1,18 @@
 import os
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
-from flask import render_template, request, jsonify, send_file, current_app
+from flask import render_template, request, jsonify, send_file, current_app, abort
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import EncryptedFile
 from . import bp
 
 UPLOAD_FOLDER = "encrypted_uploads"
+UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 
 
 def ensure_files_table():
@@ -25,6 +29,34 @@ def get_upload_path():
     return path
 
 
+def valid_file_id(file_id: str) -> bool:
+    return bool(file_id and UUID_RE.match(file_id))
+
+
+def safe_download_name(name: str) -> str:
+    """Prevent path separators / control chars in Content-Disposition filename."""
+    name = (name or "file.enc").replace("\\", "_").replace("/", "_").replace("\x00", "")
+    name = re.sub(r"[\r\n\"]+", "", name).strip() or "file.enc"
+    return name[:200]
+
+
+def resolve_stored_path(filepath: str):
+    """Only allow files named <uuid>.enc under the upload directory."""
+    if not filepath or not filepath.endswith(".enc"):
+        return None
+    base = os.path.basename(filepath)
+    if not UUID_RE.match(base[:-4]):
+        return None
+    root = os.path.realpath(get_upload_path())
+    path = os.path.realpath(os.path.join(root, base))
+    try:
+        if os.path.commonpath([root, path]) != root:
+            return None
+    except ValueError:
+        return None
+    return path
+
+
 @bp.route("/")
 @login_required
 def index():
@@ -34,18 +66,23 @@ def index():
 
 @bp.route("/download/<file_id>")
 def download_page(file_id):
+    if not valid_file_id(file_id):
+        abort(404)
     return render_template("download_share.html", file_id=file_id)
 
 
 @bp.route("/api/upload", methods=["POST"])
 @login_required
+@limiter.limit("20 per hour")
 def upload_file():
     ensure_files_table()
     if "file" not in request.files:
         return jsonify({"error": "No file part"}), 400
 
     file = request.files["file"]
-    original_name = request.form.get("filename") or file.filename or "file.enc"
+    original_name = safe_download_name(
+        request.form.get("filename") or file.filename or "file.enc"
+    )
     allowed_email = (request.form.get("allowed_email") or "").strip().lower() or None
     access_password = request.form.get("access_password", "")
 
@@ -85,7 +122,10 @@ def upload_file():
 
 
 @bp.route("/api/check-file/<file_id>", methods=["POST"])
+@limiter.limit("60 per minute")
 def check_file_status(file_id):
+    if not valid_file_id(file_id):
+        return jsonify({"error": "File not found."}), 404
     ensure_files_table()
     data = request.get_json(silent=True) or {}
     provided_password = data.get("password", "") or ""
@@ -125,11 +165,15 @@ def check_file_status(file_id):
     )
 
 
-@bp.route("/api/get-file/<file_id>", methods=["POST", "GET"])
+@bp.route("/api/get-file/<file_id>", methods=["POST"])
+@limiter.limit("60 per minute")
 def get_file(file_id):
+    """POST only — never accept password via query string (logs / Referer leaks)."""
+    if not valid_file_id(file_id):
+        return jsonify({"error": "File not found."}), 404
     ensure_files_table()
     data = request.get_json(silent=True) or {}
-    provided_password = data.get("password", "") or request.args.get("password", "")
+    provided_password = data.get("password", "") or ""
 
     row = EncryptedFile.query.filter_by(id=file_id).first()
     if not row:
@@ -152,8 +196,12 @@ def get_file(file_id):
         if not provided_password or not check_password_hash(row.password_hash, provided_password):
             return jsonify({"error": "Password required or incorrect."}), 401
 
-    path = os.path.join(get_upload_path(), row.filepath)
-    if not os.path.exists(path):
+    path = resolve_stored_path(row.filepath)
+    if not path or not os.path.exists(path):
         return jsonify({"error": "File missing on server."}), 404
 
-    return send_file(path, as_attachment=True, download_name=row.filename or "file.enc")
+    return send_file(
+        path,
+        as_attachment=True,
+        download_name=safe_download_name(row.filename),
+    )

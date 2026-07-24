@@ -11,22 +11,38 @@ from . import bp
 def is_private_ip(ip_str):
     try:
         ip_obj = ipaddress.ip_address(ip_str)
-        return ip_obj.is_private or ip_obj.is_reserved or ip_obj.is_loopback or ip_obj.is_unspecified
+        return (
+            ip_obj.is_private
+            or ip_obj.is_reserved
+            or ip_obj.is_loopback
+            or ip_obj.is_unspecified
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_link_local
+        )
     except ValueError:
-        return False
+        return True  # fail closed
 
 def resolve_and_check_ip(url):
+    """Return True if the URL host resolves to a blocked (private/local) address."""
     try:
-        hostname = requests.utils.urlparse(url).netloc
-        if not hostname: return False
-        for family, _, _, _, sockaddr in getaddrinfo(hostname, 80, family=0, type=0, proto=0, flags=0):
+        parsed = requests.utils.urlparse(url)
+        if parsed.scheme not in ("http", "https", ""):
+            return True
+        hostname = (parsed.hostname or "").strip().lower()
+        if not hostname:
+            return True
+        if hostname in ("localhost", "metadata.google.internal", "metadata"):
+            return True
+        # Strip IPv6 brackets handled by urlparse.hostname
+        for family, _, _, _, sockaddr in getaddrinfo(hostname, None):
             if family in (AF_INET, AF_INET6):
                 ip_address = sockaddr[0]
                 if is_private_ip(ip_address):
                     return True
         return False
     except Exception:
-        return False
+        return True  # fail closed on DNS errors
 
 # --- Helper to find HTML Meta Refresh ---
 def get_meta_refresh(content):

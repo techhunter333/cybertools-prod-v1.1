@@ -44,8 +44,23 @@ def create_app():
     )
 
     # --- CONFIGURATION ---
+    secret_key = (os.getenv("SECRET_KEY") or "").strip()
+    if not secret_key:
+        if is_local:
+            secret_key = "dev-only-change-me-local"
+        else:
+            raise RuntimeError(
+                "SECRET_KEY must be set in production (.env). "
+                "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+    if not is_local and secret_key == "dev-only-change-me-local":
+        raise RuntimeError("Refusing to run production with the default SECRET_KEY.")
+
+    if not database_url and not is_local:
+        raise RuntimeError("DATABASE_URL must be set in production.")
+
     app.config.from_mapping(
-        SECRET_KEY=os.getenv("SECRET_KEY") or "dev-only-change-me-local",
+        SECRET_KEY=secret_key,
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
 
@@ -91,6 +106,24 @@ def create_app():
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-XSS-Protection'] = '1; mode=block'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers['Permissions-Policy'] = (
+            'geolocation=(), microphone=(), camera=(), payment=()'
+        )
+        response.headers['Cross-Origin-Opener-Policy'] = 'same-origin'
+        # Conservative CSP — allows self, CDNs used by base templates, inline styles from tools
+        if not response.headers.get('Content-Security-Policy'):
+            response.headers['Content-Security-Policy'] = (
+                "default-src 'self'; "
+                "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+                "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+                "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; "
+                "img-src 'self' data: blob: https:; "
+                "connect-src 'self' https:; "
+                "frame-ancestors 'self'; "
+                "base-uri 'self'; "
+                "form-action 'self' https://accounts.google.com"
+            )
         # HSTS on real HTTPS hosts (skip local/dev)
         if not is_local and cookie_secure:
             response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
@@ -167,7 +200,13 @@ def create_app():
         )
         if wants_json:
             return jsonify({"error": "Please log in to continue.", "login_required": True}), 401
-        return redirect(url_for("auth.login", next=request.url))
+        # Relative path only — prevents open redirects via full external URLs
+        next_path = request.full_path if request.query_string else request.path
+        if next_path.endswith("?"):
+            next_path = next_path[:-1]
+        if not next_path.startswith("/") or next_path.startswith("//"):
+            next_path = None
+        return redirect(url_for("auth.login", next=next_path) if next_path else url_for("auth.login"))
 
     # --- REGISTER BLUEPRINTS ---
     from .routes.auth import bp as auth_bp
@@ -373,9 +412,24 @@ def create_app():
             if request.endpoint and 'static' in request.endpoint:
                 return
 
-            # Allow admin login to bypass? (Optional)
-            if request.endpoint and 'auth.login' in request.endpoint:
+            # Allow auth login + static so admins can sign in; block rest of site
+            if request.endpoint and (
+                request.endpoint.startswith("auth.")
+                or "static" in (request.endpoint or "")
+            ):
                 return
+            # Admins who are already logged in may reach admin while maintenance is on
+            try:
+                from flask_login import current_user
+                if (
+                    current_user.is_authenticated
+                    and getattr(current_user, "is_admin", False)
+                    and request.endpoint
+                    and request.endpoint.startswith("admin.")
+                ):
+                    return
+            except Exception:
+                pass
 
             return render_template('errors/maintenance.html'), 503
 

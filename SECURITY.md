@@ -1,13 +1,14 @@
 # Security review — cybertools-prod v1.1
 
-Review date: 2026-07-18 (local audit of this tree).
+Review date: 2026-07-18 (local audit of this tree).  
+**Follow-up audit:** 2026-07-24 (auth, file share, headers, tool UI chrome).
 
 ## Severity summary
 
 | Level | Count | Status |
 |-------|------:|--------|
 | Critical (secrets in tree) | 1 class | Must not go to GitHub |
-| High | 2 fixed in this pass | SSRF on scanners |
+| High | 2 fixed earlier + more in follow-up | SSRF; weak reset password; Google disabled bypass |
 | Medium | several | See below |
 | Low / good practices | — | Already present |
 
@@ -108,6 +109,31 @@ Local `.env` may contain `OAUTHLIB_INSECURE_TRANSPORT=1`. **Never enable on prod
 ### 10. LOW — HSTS
 
 Previously commented out. **Enabled** when not local and secure cookies are on.
+
+---
+
+## Follow-up fixes (2026-07-24)
+
+| Issue | Fix |
+|-------|-----|
+| Password reset accepted weak passwords | Same `validate_password_strength` as register |
+| Google OAuth skipped `is_disabled` | Block disabled accounts after OAuth |
+| Google usernames with spaces | Sanitize to `[a-zA-Z0-9_]` 3–20 |
+| Open redirect via `next=` | Only relative paths; login uses `safe_next_url` |
+| File share password via GET | Download API **POST only** |
+| File share path / ID abuse | UUID validation + path confinement |
+| Email error leaks | Generic flash; log server-side |
+| Forgot / resend unthrottled | Rate limits 5/min |
+| Prod default SECRET_KEY | Refuse start without real key |
+| Security headers | Referrer-Policy, Permissions-Policy, COOP, CSP |
+| Maintenance blocked all auth | Auth routes + admin panel for admins |
+| Help/Clear/Copy/Pop out on FAQ/profile | Only on catalog tool pages (`isInteractiveToolPage`) |
+
+### Still recommended (not fully productized)
+
+- Flask-WTF CSRF on all state-changing forms (mitigated by SameSite=Lax + login)
+- Redis-backed rate limiter for multi-worker hosts
+- Full CSP without `'unsafe-inline'` (requires script/style nonces)
 
 ---
 

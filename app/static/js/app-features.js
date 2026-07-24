@@ -37,6 +37,41 @@
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
   }
 
+  /**
+   * True only on interactive catalog tools (CryptoGuard, Base64 File, …).
+   * False for FAQ, profile, activity, docs, contact, errors — even if they use .tool-wrapper.
+   */
+  function getCurrentTool() {
+    if (!window.CSTools || typeof CSTools.findByPath !== "function") return null;
+    return CSTools.findByPath(location.pathname) || null;
+  }
+  function isInteractiveToolPage() {
+    if (document.querySelector(".dash-layout")) return false;
+    // Explicit non-tool shells
+    if (document.querySelector(".doc-wrapper")) return false;
+    if (document.querySelector(".profile-danger-zone")) return false;
+    if (document.body && document.body.classList.contains("auth-body")) return false;
+    var path = (location.pathname || "").replace(/\/+$/, "") || "/";
+    // Account / docs / errors / static content routes
+    var nonTool =
+      path === "/" ||
+      path === "/dashboard" ||
+      path === "/faq" ||
+      path === "/about" ||
+      path === "/contact" ||
+      path === "/privacy" ||
+      path === "/privacy-map" ||
+      path === "/terms" ||
+      path === "/security" ||
+      path === "/security-checklist" ||
+      path === "/activity" ||
+      path.indexOf("/auth/") === 0 ||
+      path.indexOf("/admin") === 0 ||
+      path.indexOf("/errors") === 0;
+    if (nonTool) return false;
+    return !!getCurrentTool();
+  }
+
   function toast(msg, type) {
     if (window.CyberToast) {
       if (type === "success" && CyberToast.success) return CyberToast.success(msg);
@@ -344,6 +379,8 @@
       { title: "Export favorites", subtitle: "Command", action: "export-favs", icon: "fa-star" },
     ];
     cmds.forEach(function (c) {
+      // Clear fields only on interactive tools (not FAQ / profile / docs)
+      if (c.action === "clear" && !isInteractiveToolPage()) return;
       if (
         !q ||
         c.title.toLowerCase().indexOf(q) >= 0 ||
@@ -445,7 +482,10 @@
       else if (item.action === "sidebar") {
         var app = document.querySelector(".app-container");
         applySidebarCollapsed(!(app && app.classList.contains("sidebar-collapsed")));
-      } else if (item.action === "clear") clearSensitiveFields(true);
+      } else if (item.action === "clear") {
+        if (isInteractiveToolPage()) clearSensitiveFields(true);
+        else toast("Clear is only available on tool pages", "info");
+      }
       return;
     }
     if (item.href) window.location.href = item.href;
@@ -461,6 +501,10 @@
 
   /* ---------- Tool action bar: Clear + Copy ---------- */
   function clearSensitiveFields(showToast) {
+    if (!isInteractiveToolPage()) {
+      if (showToast) toast("Clear is only available on tool pages", "info");
+      return 0;
+    }
     var root = document.querySelector(".tool-wrapper") || document;
     var cleared = 0;
     $all(
@@ -538,12 +582,21 @@
   }
 
   function injectToolActionBar() {
+    // Only interactive tools (not FAQ, profile, docs, activity, contact, …)
+    if (!isInteractiveToolPage()) {
+      // Remove stale bars if navigated via SPA-like full reload leftovers (safety)
+      $all(".cs-tool-actions").forEach(function (el) {
+        el.remove();
+      });
+      return;
+    }
     var wrap = document.querySelector(".content-wrapper .tool-wrapper, .tool-page-center .tool-wrapper");
     if (!wrap || wrap.querySelector(".cs-tool-actions")) return;
     if (document.querySelector(".dash-layout")) return;
 
     var bar = document.createElement("div");
     bar.className = "cs-tool-actions";
+    bar.setAttribute("data-cs-tool-bar", "1");
     bar.innerHTML =
       '<button type="button" class="cs-tool-action-btn" id="csToolHelpBtn" title="How to use this tool">' +
       '<i class="fas fa-circle-question"></i><span>Help</span></button>' +
@@ -621,6 +674,10 @@
   }
 
   function openToolHelp() {
+    if (!isInteractiveToolPage()) {
+      toast("Tool help is only available on tool pages", "info");
+      return;
+    }
     var help = window.CSToolHelp ? CSToolHelp.getForPath(location.pathname) : null;
     if (!help) {
       toast("No help available for this page", "info");
@@ -672,9 +729,10 @@
   }
 
   function injectPrivacyBadge() {
+    if (!isInteractiveToolPage()) return;
     var wrap = document.querySelector(".tool-wrapper");
     if (!wrap || wrap.querySelector(".cs-privacy-badge")) return;
-    var tool = window.CSTools ? CSTools.findByPath(location.pathname) : null;
+    var tool = getCurrentTool();
     if (!tool) return;
     var privacy = tool.privacy || "local";
     var map = {
@@ -1257,8 +1315,8 @@
   /* ---------- Auto-clear sensitive fields on leave ---------- */
   function wireAutoClear() {
     var enabled = storageGet(AUTOCLEAR_KEY, "0") === "1";
-    var tool = window.CSTools ? CSTools.findByPath(location.pathname) : null;
-    if (!tool || tool.privacy !== "local") return;
+    var tool = getCurrentTool();
+    if (!isInteractiveToolPage() || !tool || tool.privacy !== "local") return;
     if (!document.querySelector(".tool-wrapper")) return;
     // Inject toggle on action bar
     var bar = document.querySelector(".cs-tool-actions");
@@ -1714,8 +1772,9 @@
         return;
       }
 
-      // H — tool help
+      // H — tool help (catalog tools only)
       if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey) {
+        if (!isInteractiveToolPage()) return;
         e.preventDefault();
         openToolHelp();
         return;
@@ -1728,12 +1787,11 @@
         return;
       }
 
-      // C — clear fields
+      // C — clear fields (catalog tools only — not FAQ / profile / forms)
       if ((e.key === "c" || e.key === "C") && !e.ctrlKey && !e.metaKey) {
-        if (document.querySelector(".tool-wrapper")) {
-          e.preventDefault();
-          clearSensitiveFields(true);
-        }
+        if (!isInteractiveToolPage()) return;
+        e.preventDefault();
+        clearSensitiveFields(true);
         return;
       }
 
@@ -1819,12 +1877,10 @@
     }
 
     // Track current tool visit
-    if (window.CSTools) {
-      var tool = CSTools.findByPath(location.pathname);
-      if (tool) {
-        pushRecent(tool);
-        if (tool.id === "cryptoguard") markChecklist("crypto");
-      }
+    var currentTool = getCurrentTool();
+    if (currentTool) {
+      pushRecent(currentTool);
+      if (currentTool.id === "cryptoguard") markChecklist("crypto");
     }
 
     wireGlobalSearch();

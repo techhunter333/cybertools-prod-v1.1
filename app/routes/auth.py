@@ -37,11 +37,29 @@ def send_verification_email(user_email):
         mail.send(msg)
         return True
     except Exception as e:
-        print(f"Email Error: {e}")
+        current_app.logger.warning("Email send failed: %s", e)
         return False
 
 
+def safe_next_url(target):
+    """Allow only same-site relative paths (blocks open redirects)."""
+    if not target or not isinstance(target, str):
+        return None
+    target = target.strip()
+    if not target.startswith("/") or target.startswith("//"):
+        return None
+    if "\\" in target or "\n" in target or "\r" in target:
+        return None
+    return target
 
+
+def sanitize_oauth_username(raw, email=""):
+    """Map Google display names to our username rules."""
+    base = re.sub(r"[^a-zA-Z0-9_]", "", (raw or "").replace(" ", "_"))
+    if len(base) < 3:
+        local = (email or "user").split("@")[0]
+        base = re.sub(r"[^a-zA-Z0-9_]", "", local) or "user"
+    return base[:20]
 
 
 # --- SECURITY CONSTANTS ---
@@ -57,7 +75,7 @@ def validate_password_strength(password):
     - At least 1 Number
     - At least 1 Special Character
     """
-    if len(password) < 12:
+    if not password or len(password) < 12:
         return "Password must be at least 12 characters long."
     if not re.search(r"[A-Z]", password):
         return "Password must contain at least one uppercase letter."
@@ -174,6 +192,10 @@ def login():
         session.permanent = True
         now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
         session['login_date_ist'] = now_ist.strftime('%Y-%m-%d')
+        log_activity(user.id, "User Logged In")
+        next_url = safe_next_url(request.args.get("next") or request.form.get("next"))
+        if next_url:
+            return redirect(next_url)
         return redirect(url_for('main.dashboard'))
 
     return render_template('auth/login.html')
@@ -309,30 +331,38 @@ def google_authorized():
         return redirect(url_for("auth.login"))
 
     info = resp.json()
-    email = info["email"]
-    base_username = info.get("name", email.split('@')[0]) # Use name or part of email
+    email = (info.get("email") or "").strip().lower()
+    if not email or not re.match(EMAIL_REGEX, email):
+        flash("Google account did not provide a valid email.", "error")
+        return redirect(url_for("auth.login"))
 
     # 1. Check if user exists by EMAIL
     user = User.query.filter_by(email=email).first()
 
     if not user:
-        # 2. [FIX] Ensure Username is Unique before creating
-        username = base_username
+        # 2. Username must match USERNAME_REGEX and be unique
+        base = sanitize_oauth_username(info.get("name") or "", email)
+        username = base
         counter = 1
         while User.query.filter_by(username=username).first():
-            username = f"{base_username} {counter}"
+            suffix = str(counter)
+            username = (base[: max(1, 20 - len(suffix))] + suffix)[:20]
             counter += 1
 
         # 3. Create new user
         user = User(
             email=email,
-            username=username, # Use the unique username
+            username=username,
             is_verified=True,  # Google users are trusted
             password_hash=generate_password_hash(os.urandom(24).hex())
         )
         db.session.add(user)
         db.session.commit()
         log_activity(user.id, "User Registered via Google")
+
+    if getattr(user, "is_disabled", False):
+        flash("This account has been disabled. Contact support if you believe this is a mistake.", "error")
+        return redirect(url_for("auth.login"))
 
     login_user(user, remember=True)
     session.permanent = True
@@ -347,10 +377,11 @@ def google_authorized():
 # --- PASSWORD RESET LOGIC ---
 
 @bp.route('/forgot-password', methods=['GET', 'POST'])
+@limiter.limit("5 per minute")
 def forgot_password():
     if request.method == 'POST':
-        email = request.form.get('email')
-        user = User.query.filter_by(email=email).first()
+        email = (request.form.get('email') or '').strip().lower()
+        user = User.query.filter_by(email=email).first() if email else None
 
         if user:
             # Generate a secure token valid for 15 minutes
@@ -360,14 +391,13 @@ def forgot_password():
             # Create Link
             link = url_for('auth.reset_password', token=token, _external=True)
 
-            # Send Email
-            msg = Message('Password Reset Request', sender='noreply@cybersuite.com', recipients=[email])
-            msg.body = f'Click the link to reset your password: {link}'
+            # Send Email (generic success always — avoid account enumeration + error leaks)
+            msg = Message('Password Reset Request', sender=current_app.config.get('MAIL_DEFAULT_SENDER') or 'noreply@cybersuite.com', recipients=[email])
+            msg.body = f'Click the link to reset your password (valid 15 minutes): {link}'
             try:
                 mail.send(msg)
             except Exception as e:
-                flash(f'Error sending email: {e}', 'error')
-                return redirect(url_for('auth.forgot_password'))
+                current_app.logger.warning("Password reset email failed: %s", e)
 
         flash('If that email exists, a reset link has been sent.', 'success')
         return redirect(url_for('auth.login'))
@@ -376,6 +406,7 @@ def forgot_password():
 
 
 @bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def reset_password(token):
     s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
     try:
@@ -389,15 +420,24 @@ def reset_password(token):
         return redirect(url_for('auth.forgot_password'))
 
     if request.method == 'POST':
-        password = request.form.get('password')
-        # (Add your password strength validation here if desired)
+        password = request.form.get('password') or ''
+        password_error = validate_password_strength(password)
+        if password_error:
+            flash(password_error, 'error')
+            return render_template('auth/reset_password.html', token=token)
 
         user = User.query.filter_by(email=email).first()
         if user:
+            if getattr(user, 'is_disabled', False):
+                flash('This account has been disabled.', 'error')
+                return redirect(url_for('auth.login'))
             user.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
             db.session.commit()
             flash('Your password has been updated! Please log in.', 'success')
             return redirect(url_for('auth.login'))
+
+        flash('Unable to reset password for this account.', 'error')
+        return redirect(url_for('auth.login'))
 
     return render_template('auth/reset_password.html', token=token)
 
@@ -406,9 +446,8 @@ def reset_password(token):
 
 @bp.route('/verify/<token>')
 def verify_email(token):
-    try:
-        email = confirm_token(token)
-    except:
+    email = confirm_token(token)
+    if not email:
         flash('The confirmation link is invalid or has expired.', 'error')
         return redirect(url_for('auth.login'))
 
@@ -426,10 +465,11 @@ def verify_email(token):
 
 
 @bp.route('/resend-confirmation', methods=['GET', 'POST'])
+@limiter.limit("5 per minute")
 def resend_confirmation():
     if request.method == 'POST':
-        email = request.form.get('email')
-        user = User.query.filter_by(email=email).first()
+        email = (request.form.get('email') or '').strip().lower()
+        user = User.query.filter_by(email=email).first() if email else None
 
         if user and not user.is_verified:
             if send_verification_email(user.email):
