@@ -4090,6 +4090,80 @@ html[data-theme="dark"] .tool-rail-help-btn.tool-rail-clear-btn {
   background: transparent;
   color: #fafafa;
 }
+
+/* Desktop vs mobile rail content (keyboard shortcuts vs touch tips) */
+.tool-rail-mobile-only {
+  display: none !important;
+}
+.tool-rail-desktop-only {
+  display: initial;
+}
+button .tool-rail-desktop-only,
+a .tool-rail-desktop-only {
+  display: inline;
+}
+button .tool-rail-mobile-only,
+a .tool-rail-mobile-only {
+  display: none;
+}
+.tool-rail-mobile-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.tool-rail-mobile-tips li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--body, var(--text-muted));
+}
+.tool-rail-mobile-tips li > i {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  width: 1.1rem;
+  text-align: center;
+  color: var(--ink, var(--text-main));
+  opacity: 0.85;
+}
+.tool-rail-mobile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.tool-rail-mobile-actions .tool-rail-help-btn {
+  margin-top: 0;
+  text-decoration: none;
+  font-size: 0.78rem;
+  padding: 0.6rem 0.45rem;
+}
+/* Phone / small tablet: show mobile tips, hide keyboard shortcuts */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .tool-rail-desktop-only {
+    display: none !important;
+  }
+  .tool-rail-mobile-only {
+    display: block !important;
+  }
+  button .tool-rail-mobile-only,
+  a .tool-rail-mobile-only {
+    display: inline !important;
+  }
+  button .tool-rail-desktop-only,
+  a .tool-rail-desktop-only {
+    display: none !important;
+  }
+  /* Stacked rail cards: make action buttons easy to tap */
+  .tool-rail-help-btn {
+    min-height: 2.75rem;
+    font-size: 0.85rem;
+  }
+}
 @media (max-width: 1200px) {
   .dash-layout {
     grid-template-columns: minmax(0, 1fr) 270px;

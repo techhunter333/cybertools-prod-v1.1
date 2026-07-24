@@ -263,7 +263,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 cryptoguard: ['Enter text + strong passphrase', 'Encrypt or decrypt', 'Copy output, then clear fields'],
                 'file-share': ['Pick a file', 'Optional password', 'Copy link only after “File Ready”'],
                 'base64-file': ['Encode: choose file → Encode', 'Decode: paste Base64', 'Use a real filename like photo.jpg'],
-                default: ['Fill the fields top to bottom', 'Run the primary action', 'Copy or download the result', 'Press C to clear sensitive fields'],
+                default: [
+                    'Fill the fields top to bottom',
+                    'Tap the primary action button',
+                    'Copy or download the result',
+                    'Use Clear when finished with secrets',
+                ],
             };
             var seg = path.split('/').filter(Boolean)[0] || 'default';
             steps = fallbackTips[seg] || fallbackTips.default;
@@ -303,16 +308,33 @@ document.addEventListener('DOMContentLoaded', () => {
             steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
             '</ol>' +
             '<button type="button" class="tool-rail-help-btn" id="csRailOpenHelp">' +
-            '<i class="fas fa-circle-question"></i> Full guide (H)</button>' +
+            '<i class="fas fa-circle-question"></i> ' +
+            '<span class="tool-rail-desktop-only">Full guide (H)</span>' +
+            '<span class="tool-rail-mobile-only">Full guide</span></button>' +
             '</div>' +
-            '<div class="tool-rail-card tool-rail-card-keys">' +
+            // Desktop: keyboard shortcuts | Mobile: touch-friendly tips + actions
+            '<div class="tool-rail-card tool-rail-card-keys tool-rail-desktop-only">' +
             '<h3 class="tool-rail-title"><i class="fas fa-keyboard"></i> Shortcuts</h3>' +
             '<ul class="tool-rail-keys">' +
             '<li><kbd>H</kbd> <span>Tool help</span></li>' +
             '<li><kbd>C</kbd> <span>Clear fields</span></li>' +
             '<li><kbd>Ctrl</kbd>+<kbd>K</kbd> <span>Search tools</span></li>' +
             '<li><kbd>/</kbd> <span>Quick search</span></li>' +
-            '</ul></div>';
+            '</ul></div>' +
+            '<div class="tool-rail-card tool-rail-card-mobile tool-rail-mobile-only">' +
+            '<h3 class="tool-rail-title"><i class="fas fa-mobile-screen-button"></i> On mobile</h3>' +
+            '<ul class="tool-rail-mobile-tips">' +
+            '<li><i class="fas fa-hand-pointer"></i><span>Tap <strong>Help</strong> in the tool bar for a full guide</span></li>' +
+            '<li><i class="fas fa-broom"></i><span>Tap <strong>Clear</strong> after secrets (passwords, keys)</span></li>' +
+            '<li><i class="fas fa-bars"></i><span>Open the menu for favorites &amp; recent tools</span></li>' +
+            '<li><i class="fas fa-magnifying-glass"></i><span>Use search in the header to jump tools</span></li>' +
+            '</ul>' +
+            '<div class="tool-rail-mobile-actions">' +
+            '<button type="button" class="tool-rail-help-btn tool-rail-clear-btn" id="csRailClearMobile">' +
+            '<i class="fas fa-broom"></i> Clear fields</button>' +
+            '<a class="tool-rail-help-btn tool-rail-clear-btn" href="/faq">' +
+            '<i class="fas fa-book"></i> FAQ</a>' +
+            '</div></div>';
 
         var center = document.createElement('div');
         center.className = 'tool-page-center';
@@ -334,7 +356,8 @@ document.addEventListener('DOMContentLoaded', () => {
             '</ul></div>' +
             '<div class="tool-rail-card">' +
             '<h3 class="tool-rail-title"><i class="fas fa-broom"></i> Safety</h3>' +
-            '<p class="tool-rail-body">Clear sensitive fields when done. On shared devices press <kbd>C</kbd> or use <strong>Clear</strong> in the tool bar.</p>' +
+            '<p class="tool-rail-body tool-rail-desktop-only">Clear sensitive fields when done. Press <kbd>C</kbd> or use <strong>Clear</strong> in the tool bar.</p>' +
+            '<p class="tool-rail-body tool-rail-mobile-only">Clear sensitive fields when done. Use the <strong>Clear</strong> button in the tool bar or below.</p>' +
             '<button type="button" class="tool-rail-help-btn tool-rail-clear-btn" id="csRailClear">' +
             '<i class="fas fa-broom"></i> Clear fields now</button>' +
             '</div>';
@@ -358,9 +381,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         }
-        var clearBtn = document.getElementById('csRailClear');
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function () {
+        function wireClear(el) {
+            if (!el) return;
+            el.addEventListener('click', function () {
                 if (window.CSApp && typeof window.CSApp.clearSensitiveFields === 'function') {
                     window.CSApp.clearSensitiveFields(true);
                 } else {
@@ -369,6 +392,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         }
+        wireClear(document.getElementById('csRailClear'));
+        wireClear(document.getElementById('csRailClearMobile'));
     })();
 
 });
