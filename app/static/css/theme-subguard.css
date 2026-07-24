@@ -4009,6 +4009,87 @@ html[data-theme="dark"] .tab-link-steg:hover:not(.active) {
   color: var(--ink);
   font-size: 0.65rem;
 }
+.tool-rail-badge-row {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.tool-rail-keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.tool-rail-keys li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--body, var(--text-muted));
+}
+.tool-rail-keys kbd,
+.tool-rail-body kbd {
+  display: inline-block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--hairline, var(--border));
+  background: var(--canvas-elevated, var(--bg-card));
+  color: var(--ink, var(--text-main));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+  min-width: 1.35rem;
+  text-align: center;
+}
+.tool-rail-tips {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--body, var(--text-muted));
+}
+.tool-rail-tips li {
+  margin-bottom: 0.35rem;
+}
+.tool-rail-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--hairline, var(--border));
+  background: var(--ink, #09090b);
+  color: var(--on-primary, #fff);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.15s;
+}
+html[data-theme="dark"] .tool-rail-help-btn {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+.tool-rail-help-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+.tool-rail-help-btn.tool-rail-clear-btn {
+  background: transparent;
+  color: var(--ink, var(--text-main));
+  border-color: var(--hairline, var(--border));
+}
+html[data-theme="dark"] .tool-rail-help-btn.tool-rail-clear-btn {
+  background: transparent;
+  color: #fafafa;
+}
 @media (max-width: 1200px) {
   .dash-layout {
     grid-template-columns: minmax(0, 1fr) 270px;

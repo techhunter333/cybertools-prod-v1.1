@@ -210,120 +210,165 @@ document.addEventListener('DOMContentLoaded', () => {
                 setInterval(updateSessionTimer, 1000); // Update live every second
             }
 
-    // --- Tool pages: fill left/right empty space with side rails ---
+    // --- Tool pages: side rails (helpful context — not duplicate nav) ---
     (function enhanceToolPageLayout() {
-        const wrapper = document.querySelector('.content-wrapper > .tool-wrapper');
+        var wrapper = document.querySelector('.content-wrapper > .tool-wrapper');
         if (!wrapper) return;
-        if (document.querySelector('.dash-layout')) return; // dashboard
+        if (document.querySelector('.dash-layout')) return;
         if (wrapper.closest('.tool-page-layout')) return;
+        // Skip doc / account shells that reuse tool-wrapper
+        if (wrapper.classList.contains('doc-wrapper')) return;
+        if (wrapper.querySelector('.profile-danger-zone, .delete-form, .admin-page')) return;
 
-        const path = (window.location.pathname || '').replace(/\/+$/, '') || '/';
-        const tools = [
-            { href: '/cryptoguard', icon: 'fa-shield-alt', name: 'CryptoGuard' },
-            { href: '/cipher-tool', icon: 'fa-user-secret', name: 'Classical Cipher' },
-            { href: '/password-generator', icon: 'fa-asterisk', name: 'Pass Generator' },
-            { href: '/password-strength', icon: 'fa-key', name: 'Pass Strength' },
-            { href: '/encoder-decoder', icon: 'fa-exchange-alt', name: 'Encoder' },
-            { href: '/hashing-utility', icon: 'fa-hashtag', name: 'Hashing' },
-            { href: '/steganography', icon: 'fa-eye-slash', name: 'Steganography' },
-            { href: '/threat-lookup', icon: 'fa-search', name: 'Threat Lookup' },
-            { href: '/vault', icon: 'fa-lock', name: 'Password Vault' },
-            { href: '/jwt-debugger', icon: 'fa-id-badge', name: 'JWT Debugger' },
-            { href: '/file-encryptor', icon: 'fa-file-archive', name: 'File Encryptor' },
-            { href: '/pastebin', icon: 'fa-paste', name: 'Pastebin' },
+        var path = (window.location.pathname || '').replace(/\/+$/, '') || '/';
+        var catalogTool = window.CSTools && CSTools.findByPath ? CSTools.findByPath(path) : null;
+        var help = window.CSToolHelp && CSToolHelp.getForPath ? CSToolHelp.getForPath(path) : null;
+
+        function esc(s) {
+            return String(s || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Privacy copy from catalog
+        var privacy = (catalogTool && catalogTool.privacy) || 'local';
+        var privacyMap = {
+            local: {
+                icon: 'fa-shield-halved',
+                title: 'Stays on device',
+                body: 'This tool processes data in your browser. Secrets are not uploaded for the crypto step.',
+                badge: 'Local-first',
+            },
+            domain: {
+                icon: 'fa-server',
+                title: 'App domain only',
+                body: 'Encrypted or operational data may be stored on CyberSuite (ciphertext/metadata by design).',
+                badge: 'App domain',
+            },
+            external: {
+                icon: 'fa-globe',
+                title: 'External network',
+                body: 'This tool may send indicators or queries to third-party services. Only use authorized targets.',
+                badge: 'External',
+            },
+        };
+        var pInfo = privacyMap[privacy] || privacyMap.local;
+
+        // How-to steps: prefer full tool help, else short fallbacks
+        var steps = (help && help.steps && help.steps.length) ? help.steps.slice(0, 4) : null;
+        if (!steps) {
+            var fallbackTips = {
+                cryptoguard: ['Enter text + strong passphrase', 'Encrypt or decrypt', 'Copy output, then clear fields'],
+                'file-share': ['Pick a file', 'Optional password', 'Copy link only after “File Ready”'],
+                'base64-file': ['Encode: choose file → Encode', 'Decode: paste Base64', 'Use a real filename like photo.jpg'],
+                default: ['Fill the fields top to bottom', 'Run the primary action', 'Copy or download the result', 'Press C to clear sensitive fields'],
+            };
+            var seg = path.split('/').filter(Boolean)[0] || 'default';
+            steps = fallbackTips[seg] || fallbackTips.default;
+        }
+
+        var tipsExtra = (help && help.tips && help.tips.length) ? help.tips.slice(0, 2) : [
+            'Use HTTPS or localhost for Web Crypto.',
+            'Clear fields when finished on shared devices.',
         ];
 
-        const tips = {
-            cryptoguard: ['Choose a strong passphrase', 'Ciphertext is Base64 (salt+IV+data)', 'All crypto runs in your browser'],
-            'cipher-tool': ['Caesar uses a 0–25 shift', 'Substitution needs 26 unique letters', 'Swap moves output back to input'],
-            steganography: ['PNG preserves hidden bits best', 'Use a strong password for AES-GCM', 'Capacity depends on image size'],
-            default: ['Operations stay on this device', 'Star tools from the dashboard', 'Use HTTPS or localhost for Web Crypto'],
-        };
+        var toolTitle = (help && help.title) || (catalogTool && catalogTool.name) ||
+            (document.querySelector('.page-title') && document.querySelector('.page-title').textContent.trim()) ||
+            'This tool';
+        var summary = (help && help.summary) ||
+            (pInfo.body);
 
-        function tipKey() {
-            const seg = path.split('/').filter(Boolean)[0] || 'default';
-            return tips[seg] ? seg : 'default';
-        }
-
-        function isCurrent(href) {
-            return path === href || path.startsWith(href + '/');
-        }
-
-        const layout = document.createElement('div');
+        var layout = document.createElement('div');
         layout.className = 'tool-page-layout';
 
-        const left = document.createElement('aside');
+        // LEFT — helpful context (replaces Related tools + Navigate)
+        var left = document.createElement('aside');
         left.className = 'tool-page-rail tool-page-rail-left';
-        left.setAttribute('aria-label', 'Related tools');
-        // Mark cards for reliable mobile layout targeting
+        left.setAttribute('aria-label', 'Tool guide');
         left.innerHTML =
-            '<div class="tool-rail-card tool-rail-card-related">' +
-            '<h3 class="tool-rail-title"><i class="fas fa-compass"></i> Related tools</h3>' +
-            '<ul class="tool-rail-list tool-rail-list-related">' +
-            tools
-                .slice(0, 8)
-                .map(function (t) {
-                    const cur = isCurrent(t.href) ? ' is-current' : '';
-                    return (
-                        '<li><a class="' +
-                        cur.trim() +
-                        '" href="' +
-                        t.href +
-                        '/"><i class="fas ' +
-                        t.icon +
-                        '"></i><span>' +
-                        t.name +
-                        '</span></a></li>'
-                    );
-                })
-                .join('') +
-            '</ul></div>' +
-            '<div class="tool-rail-card tool-rail-card-nav">' +
-            '<h3 class="tool-rail-title"><i class="fas fa-home"></i> Navigate</h3>' +
-            '<ul class="tool-rail-list tool-rail-list-nav">' +
-            '<li><a href="/"><i class="fas fa-th-large"></i><span>Dashboard</span></a></li>' +
-            '<li><a href="/activity"><i class="fas fa-history"></i><span>Activity</span></a></li>' +
-            '<li><a href="/auth/profile"><i class="fas fa-user"></i><span>Profile</span></a></li>' +
+            '<div class="tool-rail-card tool-rail-card-privacy">' +
+            '<h3 class="tool-rail-title"><i class="fas ' + pInfo.icon + '"></i> Privacy</h3>' +
+            '<p class="tool-rail-body"><strong>' + esc(pInfo.title) + '</strong> — ' + esc(pInfo.body) + '</p>' +
+            '<div class="tool-rail-badge-row">' +
+            '<span class="tool-rail-badge"><i class="fas ' + pInfo.icon + '"></i> ' + esc(pInfo.badge) + '</span>' +
+            (catalogTool && catalogTool.cat
+                ? '<span class="tool-rail-badge"><i class="fas fa-tag"></i> ' + esc(catalogTool.cat) + '</span>'
+                : '') +
+            '</div></div>' +
+            '<div class="tool-rail-card tool-rail-card-howto">' +
+            '<h3 class="tool-rail-title"><i class="fas fa-list-ol"></i> How to use</h3>' +
+            '<ol class="tool-rail-steps">' +
+            steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+            '</ol>' +
+            '<button type="button" class="tool-rail-help-btn" id="csRailOpenHelp">' +
+            '<i class="fas fa-circle-question"></i> Full guide (H)</button>' +
+            '</div>' +
+            '<div class="tool-rail-card tool-rail-card-keys">' +
+            '<h3 class="tool-rail-title"><i class="fas fa-keyboard"></i> Shortcuts</h3>' +
+            '<ul class="tool-rail-keys">' +
+            '<li><kbd>H</kbd> <span>Tool help</span></li>' +
+            '<li><kbd>C</kbd> <span>Clear fields</span></li>' +
+            '<li><kbd>Ctrl</kbd>+<kbd>K</kbd> <span>Search tools</span></li>' +
+            '<li><kbd>/</kbd> <span>Quick search</span></li>' +
             '</ul></div>';
 
-        const center = document.createElement('div');
+        var center = document.createElement('div');
         center.className = 'tool-page-center';
 
-        const right = document.createElement('aside');
+        // RIGHT — about + tips + safety
+        var right = document.createElement('aside');
         right.className = 'tool-page-rail tool-page-rail-right';
-        right.setAttribute('aria-label', 'Tool tips');
-        const stepItems = tips[tipKey()]
-            .map(function (s) {
-                return '<li>' + s + '</li>';
-            })
-            .join('');
-        const titleEl = document.querySelector('.page-title');
-        const toolTitle = titleEl ? titleEl.textContent.trim() : 'This tool';
+        right.setAttribute('aria-label', 'Tips and safety');
         right.innerHTML =
             '<div class="tool-rail-card">' +
             '<h3 class="tool-rail-title"><i class="fas fa-info-circle"></i> About</h3>' +
-            '<p class="tool-rail-body"><strong>' +
-            toolTitle.replace(/</g, '&lt;') +
-            '</strong> runs in your browser. Prefer local / private use for sensitive data.</p>' +
-            '<div style="margin-top:10px">' +
-            '<span class="tool-rail-badge"><i class="fas fa-lock"></i> Local-first</span>' +
-            '<span class="tool-rail-badge"><i class="fas fa-shield-halved"></i> Privacy</span>' +
-            '</div></div>' +
+            '<p class="tool-rail-body"><strong>' + esc(toolTitle) + '</strong></p>' +
+            '<p class="tool-rail-body" style="margin-top:0.45rem">' + esc(summary) + '</p>' +
+            '</div>' +
             '<div class="tool-rail-card">' +
-            '<h3 class="tool-rail-title"><i class="fas fa-list-check"></i> Quick tips</h3>' +
-            '<ol class="tool-rail-steps">' +
-            stepItems +
-            '</ol></div>' +
+            '<h3 class="tool-rail-title"><i class="fas fa-lightbulb"></i> Tips</h3>' +
+            '<ul class="tool-rail-tips">' +
+            tipsExtra.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
+            '</ul></div>' +
             '<div class="tool-rail-card">' +
-            '<h3 class="tool-rail-title"><i class="fas fa-lightbulb"></i> Remember</h3>' +
-            '<p class="tool-rail-body">Clear sensitive fields when finished. Passphrases are never sent to the server for client-side crypto tools.</p></div>';
+            '<h3 class="tool-rail-title"><i class="fas fa-broom"></i> Safety</h3>' +
+            '<p class="tool-rail-body">Clear sensitive fields when done. On shared devices press <kbd>C</kbd> or use <strong>Clear</strong> in the tool bar.</p>' +
+            '<button type="button" class="tool-rail-help-btn tool-rail-clear-btn" id="csRailClear">' +
+            '<i class="fas fa-broom"></i> Clear fields now</button>' +
+            '</div>';
 
-        const parent = wrapper.parentNode;
+        var parent = wrapper.parentNode;
         parent.insertBefore(layout, wrapper);
         center.appendChild(wrapper);
         layout.appendChild(left);
         layout.appendChild(center);
         layout.appendChild(right);
+
+        // Wire helper buttons
+        var helpBtn = document.getElementById('csRailOpenHelp');
+        if (helpBtn) {
+            helpBtn.addEventListener('click', function () {
+                if (window.CSApp && typeof window.CSApp.openToolHelp === 'function') {
+                    window.CSApp.openToolHelp();
+                } else {
+                    var hb = document.getElementById('csToolHelpBtn');
+                    if (hb) hb.click();
+                }
+            });
+        }
+        var clearBtn = document.getElementById('csRailClear');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                if (window.CSApp && typeof window.CSApp.clearSensitiveFields === 'function') {
+                    window.CSApp.clearSensitiveFields(true);
+                } else {
+                    var cb = document.getElementById('csClearFields');
+                    if (cb) cb.click();
+                }
+            });
+        }
     })();
 
 });
