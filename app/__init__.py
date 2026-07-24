@@ -117,12 +117,14 @@ def create_app():
             'geolocation=(), microphone=(), camera=(), payment=()'
         )
         response.headers['Cross-Origin-Opener-Policy'] = 'same-origin'
-        # Conservative CSP — allows self, CDNs used by base templates, inline styles from tools
+        # Conservative CSP — self + CDNs used by app (Font Awesome, Chart.js, Google Fonts)
         if not response.headers.get('Content-Security-Policy'):
             response.headers['Content-Security-Policy'] = (
                 "default-src 'self'; "
-                "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
-                "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+                "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com "
+                "https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+                "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com "
+                "https://cdn.jsdelivr.net https://fonts.googleapis.com; "
                 "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; "
                 "img-src 'self' data: blob: https:; "
                 "connect-src 'self' https:; "

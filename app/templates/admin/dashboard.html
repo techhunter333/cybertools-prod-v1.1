@@ -169,88 +169,113 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{# Chart.js from cdnjs — already allowed by CSP (jsdelivr also allowed) #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function () {
   function updateStats() {
-    fetch('/admin/api/stats').then(r => r.json()).then(data => {
-      const c = document.getElementById('cpu-val');
-      const m = document.getElementById('ram-val');
-      if (c && data.cpu != null) {
-        c.textContent = data.cpu + '%';
-        const b = document.getElementById('cpu-bar');
-        if (b) b.style.width = Math.min(100, Number(data.cpu) || 0) + '%';
-      }
-      if (m && data.ram != null) {
-        m.textContent = data.ram + '%';
-        const b = document.getElementById('ram-bar');
-        if (b) b.style.width = Math.min(100, Number(data.ram) || 0) + '%';
-      }
-    }).catch(() => {});
+    fetch('/admin/api/stats')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var c = document.getElementById('cpu-val');
+        var m = document.getElementById('ram-val');
+        if (c && data.cpu != null) {
+          c.textContent = data.cpu + '%';
+          var b = document.getElementById('cpu-bar');
+          if (b) b.style.width = Math.min(100, Number(data.cpu) || 0) + '%';
+        }
+        if (m && data.ram != null) {
+          m.textContent = data.ram + '%';
+          var b2 = document.getElementById('ram-bar');
+          if (b2) b2.style.width = Math.min(100, Number(data.ram) || 0) + '%';
+        }
+      })
+      .catch(function () {});
   }
   updateStats();
   setInterval(updateStats, 3000);
 
-  fetch('/admin/api/analytics').then(r => r.json()).then(data => {
-    const lineOpts = {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
-        y: { beginAtZero: true, ticks: { precision: 0 } }
-      }
-    };
-    const g = document.getElementById('growthChart');
-    if (g) {
-      new Chart(g.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: data.growth_labels || [],
-          datasets: [{
-            data: data.growth_data || [],
-            borderColor: '#6366f1',
-            backgroundColor: 'rgba(99,102,241,.12)',
-            fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2
-          }]
-        },
-        options: lineOpts
-      });
-    }
-    const v = document.getElementById('visitChart');
-    if (v) {
-      new Chart(v.getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels: data.visit_labels || [],
-          datasets: [{
-            data: data.visit_data || [],
-            backgroundColor: 'rgba(16,185,129,.55)',
-            borderRadius: 6
-          }]
-        },
-        options: lineOpts
-      });
-    }
-    const u = document.getElementById('usageChart');
-    if (u) {
-      new Chart(u.getContext('2d'), {
-        type: 'doughnut',
-        data: {
-          labels: data.tool_labels || ['None'],
-          datasets: [{
-            data: data.tool_data || [1],
-            backgroundColor: ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6'],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } } }
+  if (typeof Chart === 'undefined') {
+    console.error('Chart.js failed to load — graphs disabled');
+    return;
+  }
+
+  fetch('/admin/api/analytics')
+    .then(function (r) {
+      if (!r.ok) throw new Error('analytics HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      var lineOpts = {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } },
+          y: { beginAtZero: true, ticks: { precision: 0 } }
         }
-      });
-    }
-  }).catch(e => console.error(e));
+      };
+      var g = document.getElementById('growthChart');
+      if (g) {
+        new Chart(g.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: data.growth_labels || [],
+            datasets: [{
+              data: data.growth_data || [],
+              borderColor: '#6366f1',
+              backgroundColor: 'rgba(99,102,241,.12)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 2
+            }]
+          },
+          options: lineOpts
+        });
+      }
+      var v = document.getElementById('visitChart');
+      if (v) {
+        new Chart(v.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: data.visit_labels || [],
+            datasets: [{
+              data: data.visit_data || [],
+              backgroundColor: 'rgba(16,185,129,.55)',
+              borderRadius: 6
+            }]
+          },
+          options: lineOpts
+        });
+      }
+      var u = document.getElementById('usageChart');
+      if (u) {
+        new Chart(u.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: data.tool_labels || ['None'],
+            datasets: [{
+              data: data.tool_data || [1],
+              backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+              }
+            }
+          }
+        });
+      }
+    })
+    .catch(function (e) {
+      console.error('Admin charts failed:', e);
+    });
 });
 </script>
 {% endblock %}
