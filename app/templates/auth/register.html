@@ -48,6 +48,7 @@
         </div>
 
         <form method="POST" class="auth-form" novalidate>
+                {% include "partials/csrf_field.html" %}
           <div class="form-group">
             <label for="regUsername">Username</label>
             <div class="auth-input-wrap">

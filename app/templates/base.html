@@ -52,6 +52,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="CyberSuite">
+    {# CSRF token for forms + AJAX (Flask-WTF) #}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 
@@ -358,6 +360,7 @@
                             <h4>Newsletter</h4>
                             <p style="font-size: 0.8rem; color: var(--text-muted);">Stay updated with new tools.</p>
                             <form action="{{ url_for('main.subscribe') }}" method="POST" style="display: flex; gap: 6px; margin-top: 10px;">
+                                {% include "partials/csrf_field.html" %}
                                 <input type="email" name="email" placeholder="Email" class="form-control" style="padding: 8px; font-size: 0.85rem;" required>
                                 <button type="submit" class="btn-primary" style="padding: 6px 12px; width: auto;"><i class="fas fa-paper-plane"></i></button>
                             </form>
@@ -376,6 +379,35 @@
 
     <div id="cs-toast-stack" aria-live="polite" aria-relevant="additions"></div>
 
+    {# Ensure every POST form has a CSRF field (auth, admin, contact, footer, …) #}
+    <script>
+    (function () {
+      function csrfToken() {
+        var m = document.querySelector('meta[name="csrf-token"]');
+        return m ? m.getAttribute("content") : "";
+      }
+      window.csCsrfToken = csrfToken;
+      function injectCsrfIntoForms() {
+        var token = csrfToken();
+        if (!token) return;
+        document.querySelectorAll("form").forEach(function (form) {
+          var method = (form.getAttribute("method") || "get").toLowerCase();
+          if (method !== "post") return;
+          if (form.querySelector('input[name="csrf_token"]')) return;
+          var input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "csrf_token";
+          input.value = token;
+          form.insertBefore(input, form.firstChild);
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", injectCsrfIntoForms);
+      } else {
+        injectCsrfIntoForms();
+      }
+    })();
+    </script>
     <script src="{{ url_for('static', filename='js/tools-catalog.js') }}"></script>
     <script src="{{ url_for('static', filename='js/tools-help.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>

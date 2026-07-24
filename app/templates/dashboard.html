@@ -589,9 +589,14 @@
 
             // 2. Server Request
             try {
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                const csrf = csrfMeta ? csrfMeta.getAttribute('content') : (window.csCsrfToken ? window.csCsrfToken() : '');
                 const response = await fetch('/api/toggle-favorite', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrf || ''
+                    },
                     body: JSON.stringify({ endpoint: endpoint, name: name })
                 });
 

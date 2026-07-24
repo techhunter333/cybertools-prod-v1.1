@@ -35,16 +35,20 @@
         </dl>
         <div class="admin-action-row">
           <form method="POST" action="{{ url_for('admin.toggle_verified', user_id=user.id) }}">
+            {% include "partials/csrf_field.html" %}
             <button type="submit" class="btn-primary admin-btn">{{ 'Unverify' if user.is_verified else 'Mark verified' }}</button>
           </form>
           <form method="POST" action="{{ url_for('admin.toggle_admin', user_id=user.id) }}">
+            {% include "partials/csrf_field.html" %}
             <button type="submit" class="btn-primary admin-btn admin-btn-secondary">{{ 'Remove admin' if user.is_admin else 'Make admin' }}</button>
           </form>
           {% if user.id != current_user.id %}
           <form method="POST" action="{{ url_for('admin.toggle_disabled', user_id=user.id) }}">
+            {% include "partials/csrf_field.html" %}
             <button type="submit" class="btn-primary admin-btn admin-btn-secondary">{{ 'Enable account' if user.is_disabled else 'Disable account' }}</button>
           </form>
           <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete permanently?');">
+            {% include "partials/csrf_field.html" %}
             <button type="submit" class="btn-primary admin-btn admin-btn-danger">Delete user</button>
           </form>
           {% endif %}

@@ -129,11 +129,19 @@ Previously commented out. **Enabled** when not local and secure cookies are on.
 | Maintenance blocked all auth | Auth routes + admin panel for admins |
 | Help/Clear/Copy/Pop out on FAQ/profile | Only on catalog tool pages (`isInteractiveToolPage`) |
 
+### CSRF protection (added 2026-07-24)
+
+- **Flask-WTF** `CSRFProtect` enabled app-wide for auth, admin, contact, newsletter, favorites.
+- Hidden `csrf_token` on forms + meta tag + auto-inject script for POST forms.
+- Favorites AJAX sends `X-CSRFToken` header.
+- **Tool blueprints exempt** (JSON/client-side tools) so crypto/upload APIs keep working.
+- Google OAuth blueprint exempt.
+
 ### Still recommended (not fully productized)
 
-- Flask-WTF CSRF on all state-changing forms (mitigated by SameSite=Lax + login)
 - Redis-backed rate limiter for multi-worker hosts
 - Full CSP without `'unsafe-inline'` (requires script/style nonces)
+- Optional CSRF on remaining tool JSON APIs if you want defense-in-depth beyond SameSite
 
 ---
 

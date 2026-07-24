@@ -13,6 +13,7 @@
       <p class="admin-page-sub">Metadata only — never decrypts pastes or files</p>
     </div>
     <form method="POST" action="{{ url_for('admin.content_purge_expired') }}" onsubmit="return confirm('Delete all expired pastes and files?');">
+            {% include "partials/csrf_field.html" %}
       <button type="submit" class="btn-primary admin-btn admin-btn-danger">
         <i class="fas fa-broom"></i> Purge expired ({{ paste_expired + file_expired }})
       </button>
@@ -40,6 +41,7 @@
             <td class="admin-muted">{{ p.allowed_email or '—' }}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_paste', paste_id=p.id) }}" onsubmit="return confirm('Delete paste?');">
+            {% include "partials/csrf_field.html" %}
                 <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
               </form>
             </td>
@@ -66,6 +68,7 @@
             <td class="admin-muted">{% if f.password_hash %}password{% endif %}{% if f.allowed_email %} · {{ f.allowed_email }}{% endif %}{% if not f.password_hash and not f.allowed_email %}—{% endif %}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_file', file_id=f.id) }}" onsubmit="return confirm('Delete file?');">
+            {% include "partials/csrf_field.html" %}
                 <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
               </form>
             </td>
@@ -91,6 +94,7 @@
             <td class="admin-muted">{{ s.created_at }}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.content_delete_short', sid=s.id) }}" onsubmit="return confirm('Delete short link?');">
+            {% include "partials/csrf_field.html" %}
                 <button class="admin-delete-btn" type="submit"><i class="fas fa-trash"></i></button>
               </form>
             </td>

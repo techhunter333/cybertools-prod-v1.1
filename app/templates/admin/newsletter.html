@@ -33,6 +33,7 @@
             <td class="admin-muted">{{ s.subscribed_at | string | format_datetime if s.subscribed_at else '—' }}</td>
             <td class="admin-actions-cell">
               <form method="POST" action="{{ url_for('admin.newsletter_delete', sub_id=s.id) }}" onsubmit="return confirm('Remove {{ s.email }}?');">
+            {% include "partials/csrf_field.html" %}
                 <button type="submit" class="admin-delete-btn" title="Remove"><i class="fas fa-trash"></i></button>
               </form>
             </td>

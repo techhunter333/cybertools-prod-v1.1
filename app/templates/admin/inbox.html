@@ -19,6 +19,7 @@
         <a href="{{ url_for('admin.inbox', filter='read') }}" class="{{ 'is-active' if filter_q == 'read' else '' }}">Read</a>
       </div>
       <form method="POST" action="{{ url_for('admin.inbox_mark_all_read') }}">
+            {% include "partials/csrf_field.html" %}
         <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark all read</button>
       </form>
     </div>
@@ -52,6 +53,7 @@
             <td class="admin-actions-cell">
               <a href="{{ url_for('admin.inbox_view', msg_id=m.id) }}" class="admin-icon-btn" style="color:var(--accent);text-decoration:none" title="Open"><i class="fas fa-eye"></i></a>
               <form method="POST" action="{{ url_for('admin.inbox_delete', msg_id=m.id) }}" style="display:inline" onsubmit="return confirm('Delete message?');">
+            {% include "partials/csrf_field.html" %}
                 <button type="submit" class="admin-delete-btn" title="Delete"><i class="fas fa-trash"></i></button>
               </form>
             </td>

@@ -27,15 +27,18 @@
       <div class="admin-action-row">
         {% if msg.is_read %}
         <form method="POST" action="{{ url_for('admin.inbox_mark_unread', msg_id=msg.id) }}">
+            {% include "partials/csrf_field.html" %}
           <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark unread</button>
         </form>
         {% else %}
         <form method="POST" action="{{ url_for('admin.inbox_mark_read', msg_id=msg.id) }}">
+            {% include "partials/csrf_field.html" %}
           <button type="submit" class="btn-primary admin-btn admin-btn-secondary">Mark read</button>
         </form>
         {% endif %}
         <a class="btn-primary admin-btn" href="mailto:{{ msg.email }}?subject=Re:%20CyberSuite%20contact">Reply by email</a>
         <form method="POST" action="{{ url_for('admin.inbox_delete', msg_id=msg.id) }}" onsubmit="return confirm('Delete?');">
+            {% include "partials/csrf_field.html" %}
           <button type="submit" class="btn-primary admin-btn admin-btn-danger">Delete</button>
         </form>
       </div>

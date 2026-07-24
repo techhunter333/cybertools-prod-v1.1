@@ -1,7 +1,7 @@
 from flask import Flask, render_template, url_for, request
 from dotenv import load_dotenv
 import os
-from .extensions import db, login_manager, limiter, mail, socketio
+from .extensions import db, login_manager, limiter, mail, socketio, csrf
 from .models import User
 from flask_dance.contrib.google import make_google_blueprint, google
 from datetime import timedelta
@@ -94,6 +94,12 @@ def create_app():
         SESSION_COOKIE_SECURE=cookie_secure,
         MAX_CONTENT_LENGTH=100 * 1024 * 1024,
         DEBUG=is_local,
+
+        # CSRF (Flask-WTF) — protects auth/admin/main form POSTs
+        WTF_CSRF_ENABLED=True,
+        WTF_CSRF_TIME_LIMIT=None,  # session-bound; avoid mid-form expiry on long admin pages
+        WTF_CSRF_HEADERS=["X-CSRFToken", "X-CSRF-Token"],
+        WTF_CSRF_SSL_STRICT=not is_local,
     )
 
     # [CRITICAL] Fix for HTTPS on PythonAnywhere/Nginx
@@ -163,7 +169,32 @@ def create_app():
     login_manager.login_message_category = "error"
     mail.init_app(app)
     limiter.init_app(app)
+    csrf.init_app(app)
     # socketio.init_app(app) # Uncomment if using WebSockets (Secure Messenger)
+
+    from flask_wtf.csrf import CSRFError
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(e):
+        """Friendly message when CSRF validation fails."""
+        from flask import flash, redirect, request, url_for, jsonify
+        wants_json = (
+            request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or request.is_json
+            or (request.content_type or "").startswith("application/json")
+            or "/api/" in (request.path or "")
+        )
+        if wants_json:
+            return jsonify({"error": "Invalid or missing CSRF token. Refresh and try again."}), 400
+        flash("Security check failed (CSRF). Please refresh the page and try again.", "error")
+        ref = request.referrer or ""
+        # Same-host relative prefer; else path-only if absolute same site is hard — use endpoint
+        ep = request.endpoint or ""
+        if ep.startswith("auth."):
+            return redirect(url_for("auth.login"))
+        if ep.startswith("admin."):
+            return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("main.dashboard"))
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -314,6 +345,24 @@ def create_app():
         redirect_url="/auth/google/authorized"
     )
     app.register_blueprint(google_bp, url_prefix="/auth/login")
+
+    # CSRF: protect auth + admin + main form POSTs.
+    # Tool blueprints use JSON/fetch APIs and client-side crypto — exempt them.
+    # Google OAuth redirects must also be exempt.
+    _tool_blueprints = (
+        cipher_tool_bp, cryptoguard_bp, password_strength_bp, password_generator_bp,
+        encoder_decoder_bp, steganography_bp, pastebin_bp, redirect_checker_bp,
+        threat_lookup_bp, threat_news_bp, file_encryptor_bp, digital_signature_bp,
+        hashing_utility_bp, hash_cracker_bp, qr_generator_bp, url_shortener_bp,
+        file_share_bp, subnet_calc_bp, metadata_tool_bp, whois_lookup_bp,
+        sqli_scanner_bp, jwt_debugger_bp, redactor_bp, watermark_bp, pw_manager_bp,
+        totp_generator_bp, regex_tester_bp, text_diff_bp, cert_decoder_bp,
+        uuid_generator_bp, secret_note_bp, base64_file_bp, cron_explainer_bp,
+        json_formatter_bp, pwned_check_bp, ssh_fingerprint_bp, contrast_checker_bp,
+        google_bp,
+    )
+    for _bp in _tool_blueprints:
+        csrf.exempt(_bp)
 
     # --- FILTERS & PROCESSORS ---
     @app.template_filter('format_datetime')
