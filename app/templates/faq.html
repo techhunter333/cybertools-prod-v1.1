@@ -7,7 +7,7 @@
     <div class="doc-header">
         <div class="doc-hero-icon" aria-hidden="true"><i class="fas fa-circle-question"></i></div>
         <h1>Help Center &amp; Full Tool Guide</h1>
-        <p class="doc-lead">Platform questions, privacy model, and detailed notes for every CyberSuite tool.</p>
+        <p class="doc-lead">Platform questions, privacy model, and <strong>step-by-step how to use every tool</strong>. On any tool page press <code>H</code> for the same guide in a side drawer.</p>
     </div>
 
     <nav class="toc" aria-label="FAQ sections">
@@ -22,6 +22,18 @@
         <a href="#product">Product features</a>
         <a href="#legal">Legal &amp; safety</a>
     </nav>
+
+    <details class="faq-item" open>
+        <summary>How do I get help on a tool page?</summary>
+        <div class="faq-answer">
+            <ol>
+                <li>Open any tool from the dashboard.</li>
+                <li>Press <code>H</code> (or open Help from the tool UI) to open the <strong>How to use</strong> drawer.</li>
+                <li>Follow the numbered steps, tips, and privacy note for that tool.</li>
+                <li>Or return here to the FAQ and expand the matching tool name below.</li>
+            </ol>
+        </div>
+    </details>
 
     <!-- GENERAL -->
     <div class="faq-category" id="general">1. General platform</div>
@@ -139,9 +151,14 @@
                 <span class="faq-pill">/cryptoguard/</span>
             </div>
             <p><strong>Purpose:</strong> Encrypt or decrypt text with AES-GCM-256 in the browser.</p>
-            <p><strong>How it works:</strong> A random salt and IV are generated; PBKDF2 (high iteration count) derives a key from your passphrase; ciphertext is packaged (salt+IV+ciphertext) and Base64-encoded for easy copy/share.</p>
-            <p><strong>Use when:</strong> You need portable encrypted notes without uploading plaintext.</p>
-            <p><strong>Tips:</strong> Use a long unique passphrase. Wrong passphrase fails decryption (GCM auth). Clear fields when finished. No keys leave the device for this tool.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Open CryptoGuard and choose <strong>Encrypt</strong> or <strong>Decrypt</strong>.</li>
+                <li>Encrypt: type your message, enter a strong passphrase, click Encrypt, then copy the Base64 output.</li>
+                <li>Decrypt: paste the full Base64 package, enter the <em>same</em> passphrase, click Decrypt.</li>
+                <li>Clear the page when finished on a shared computer.</li>
+            </ol>
+            <p><strong>Tips:</strong> Wrong passphrase fails (GCM). Requires HTTPS or localhost. No keys leave the device.</p>
         </div>
     </details>
 
@@ -153,9 +170,14 @@
                 <span class="faq-pill">Educational</span>
                 <span class="faq-pill">/cipher-tool/</span>
             </div>
-            <p><strong>Purpose:</strong> Explore historical ciphers (Caesar shift 0–25; substitution with 26 unique letters).</p>
-            <p><strong>Not for secrecy:</strong> These ciphers are breakable and unsuitable for protecting real secrets—use CryptoGuard for modern encryption.</p>
-            <p><strong>Features:</strong> Encrypt/decrypt modes, random substitution key generation, swap output back to input for chaining experiments.</p>
+            <p><strong>Purpose:</strong> Explore historical ciphers (not for real secrecy).</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter text and pick Caesar or Substitution.</li>
+                <li>Set shift (0–25) or a 26-letter unique key.</li>
+                <li>Encrypt or decrypt; use Swap to move output back to input if needed.</li>
+            </ol>
+            <p><strong>Not for secrecy:</strong> Use CryptoGuard for real secrets.</p>
         </div>
     </details>
 
@@ -167,8 +189,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/password-generator/</span>
             </div>
-            <p><strong>Purpose:</strong> Generate strong random passwords with length and character-set options.</p>
-            <p><strong>Tips:</strong> Prefer length ≥ 16, mix character classes, avoid reusing passwords. Copy once into a vault; clear the page afterward.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Set length (prefer 16+) and character classes.</li>
+                <li>Click Generate.</li>
+                <li>Copy into a password manager / vault, then clear the page.</li>
+            </ol>
         </div>
     </details>
 
@@ -180,8 +206,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/password-strength/</span>
             </div>
-            <p><strong>Purpose:</strong> Estimate password strength / entropy characteristics as you type.</p>
-            <p><strong>Note:</strong> Strength meters are heuristics—not a guarantee against all attacks. Prefer unique passwords and a password manager.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Type a candidate password.</li>
+                <li>Read the meter and improvement tips.</li>
+                <li>Clear the field when done.</li>
+            </ol>
+            <p>Meters are heuristics—not a guarantee. Prefer long unique passwords.</p>
         </div>
     </details>
 
@@ -193,8 +224,13 @@
                 <span class="faq-pill">Zero-knowledge design</span>
                 <span class="faq-pill">/vault/</span>
             </div>
-            <p><strong>Purpose:</strong> Store credentials with a zero-knowledge-oriented vault model (encryption oriented around your master secret in the browser).</p>
-            <p><strong>Critical:</strong> If you forget the master unlock material, recovery may be impossible by design. Do not rely on CyberSuite staff to recover vault contents.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Unlock with your master secret.</li>
+                <li>Add entries (site, username, password).</li>
+                <li>Lock the vault when finished.</li>
+            </ol>
+            <p><strong>Critical:</strong> Lost master unlock material often cannot be recovered by design.</p>
         </div>
     </details>
 
@@ -206,8 +242,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/file-encryptor/</span>
             </div>
-            <p><strong>Purpose:</strong> Encrypt or decrypt entire files in the browser with a passphrase.</p>
-            <p><strong>Tips:</strong> Large files use browser memory—very large files may be slow. Keep the original only if you still need it; store passphrases safely.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Choose Encrypt or Decrypt.</li>
+                <li>Select a file and enter a passphrase.</li>
+                <li>Run the action and download the result.</li>
+                <li>Keep the passphrase safe — without it you cannot decrypt.</li>
+            </ol>
         </div>
     </details>
 
@@ -219,8 +260,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/digital-signature/</span>
             </div>
-            <p><strong>Purpose:</strong> Create or verify HMAC signatures over text or file content using a shared secret.</p>
-            <p><strong>Use when:</strong> You need integrity/authenticity checks between parties that share a secret key. Not a full PKI/RSA certificate system.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Choose Text or File input.</li>
+                <li>Enter data and a shared secret key.</li>
+                <li><strong>Sign:</strong> open Sign Data → Process (Sign) → copy the hex signature.</li>
+                <li><strong>Verify:</strong> open Verify Signature → paste signature → Process (Verify) → read VALID/INVALID.</li>
+            </ol>
         </div>
     </details>
 
@@ -232,9 +278,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/totp/</span>
             </div>
-            <p><strong>Purpose:</strong> Generate time-based one-time passwords (RFC 6238) from a Base32 shared secret—same idea as Google Authenticator / Authy codes.</p>
-            <p><strong>How:</strong> Paste the Base32 secret, choose digits (6–8), period (usually 30s), and algorithm (SHA-1 / SHA-256 / SHA-512). The code refreshes automatically; copy before it expires.</p>
-            <p><strong>Privacy:</strong> Codes are computed only in your browser. Never paste production MFA secrets on shared or untrusted machines; clear the page when finished.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste the Base32 secret from MFA setup.</li>
+                <li>Set digits / period / algorithm if needed (often 6 digits, 30s, SHA-1).</li>
+                <li>Copy the live code before the timer expires.</li>
+                <li>Clear the page — never leave secrets on shared PCs.</li>
+            </ol>
         </div>
     </details>
 
@@ -246,9 +296,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/secret-note/</span>
             </div>
-            <p><strong>Purpose:</strong> Encrypt a short note with a passphrase (PBKDF2 + AES-GCM) and produce a Base64 package you can store or share out-of-band.</p>
-            <p><strong>How:</strong> Choose Encrypt or Decrypt, enter note + passphrase (minimum 8 characters), run the action, then copy the output. Decrypt requires the same passphrase and an intact package.</p>
-            <p><strong>Tips:</strong> Share ciphertext and password on separate channels. Losing the passphrase means the note cannot be recovered. Clear fields after use.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Choose Encrypt or Decrypt.</li>
+                <li>Encrypt: write note + passphrase → encrypt → copy package.</li>
+                <li>Share ciphertext and password on separate channels.</li>
+                <li>Decrypt with the same passphrase and intact package.</li>
+            </ol>
         </div>
     </details>
 
@@ -260,9 +314,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/uuid-generator/</span>
             </div>
-            <p><strong>Purpose:</strong> Generate UUID v4 values, hex secrets, Base64 / URL-safe tokens, and numeric PINs using the browser’s secure random generator (<code>crypto.getRandomValues</code>).</p>
-            <p><strong>How:</strong> Pick a type (segment control), set how many (1–50), Generate, then Copy all.</p>
-            <p><strong>Tips:</strong> Don’t reuse API tokens across services. Treat generated secrets like passwords—store them in a vault, not chat logs.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Pick a type (UUID, hex, token, PIN…).</li>
+                <li>Set count, click Generate, then Copy.</li>
+                <li>Store secrets in a vault — do not paste into chat logs.</li>
+            </ol>
         </div>
     </details>
 
@@ -274,9 +331,13 @@
                 <span class="faq-pill">External API</span>
                 <span class="faq-pill">/pwned-check/</span>
             </div>
-            <p><strong>Purpose:</strong> Check whether a password appears in known data breaches using the Have I Been Pwned <em>range</em> API.</p>
-            <p><strong>How it protects you:</strong> The password is hashed with SHA-1 <strong>in your browser</strong>. Only the first 5 hex characters of the hash are sent to HIBP; matching is finished locally. The full password is never uploaded.</p>
-            <p><strong>Tips:</strong> Needs network access. A “not found” result does not guarantee safety—still use long, unique passwords. Rate limits may apply if you check too often.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Type the password to check.</li>
+                <li>Click Check.</li>
+                <li>If found in breaches, change it everywhere it was reused.</li>
+            </ol>
+            <p>Only a SHA-1 <em>prefix</em> is sent to HIBP — the full password stays local.</p>
         </div>
     </details>
 
@@ -291,8 +352,13 @@
                 <span class="faq-pill">One-way</span>
                 <span class="faq-pill">/hashing-utility/</span>
             </div>
-            <p><strong>Purpose:</strong> Compute cryptographic hashes (e.g. SHA family depending on UI options) for integrity checks and identifiers.</p>
-            <p><strong>Remember:</strong> Hashing is one-way—you cannot “decrypt” a hash. Prefer modern algorithms (SHA-256+) over MD5 for security-sensitive integrity.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter or paste text.</li>
+                <li>Select algorithm (prefer SHA-256+).</li>
+                <li>Generate and copy the digest.</li>
+            </ol>
+            <p>Hashes are one-way — you cannot “decrypt” them.</p>
         </div>
     </details>
 
@@ -304,8 +370,13 @@
                 <span class="faq-pill">Educational</span>
                 <span class="faq-pill">/hash-cracker/</span>
             </div>
-            <p><strong>Purpose:</strong> Demonstrate dictionary attacks against weak hashes using a common wordlist.</p>
-            <p><strong>Limits:</strong> Will not break strong, salted, or high-entropy passwords. Intended to teach why weak passwords fail—not to attack real systems.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a hash you are allowed to test (e.g. lab / weak password demo).</li>
+                <li>Run the wordlist attack.</li>
+                <li>If the password is common, a match appears; strong hashes will not crack.</li>
+            </ol>
+            <p>Educational only — not for attacking real systems.</p>
         </div>
     </details>
 
@@ -317,8 +388,13 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/encoder-decoder/</span>
             </div>
-            <p><strong>Purpose:</strong> Convert text using Base64, URL encoding, Hex, and similar formats used in web and security work.</p>
-            <p><strong>Not encryption:</strong> Encoding is reversible without a secret. Anyone can decode Base64.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Pick Encode or Decode.</li>
+                <li>Choose format (Base64, URL, Hex…).</li>
+                <li>Paste text, convert, copy output.</li>
+            </ol>
+            <p>Not encryption. For whole files use <strong>Base64 File</strong>.</p>
         </div>
     </details>
 
@@ -330,8 +406,12 @@
                 <span class="faq-pill">Client-side decode</span>
                 <span class="faq-pill">/jwt-debugger/</span>
             </div>
-            <p><strong>Purpose:</strong> Inspect JSON Web Tokens—header, payload claims, and structure.</p>
-            <p><strong>Caution:</strong> JWTs often contain sensitive claims. Prefer pasting tokens only in trusted environments. Signature verification depends on algorithm and available secrets/keys.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a full JWT (three parts separated by dots).</li>
+                <li>Review header and payload claims.</li>
+                <li>Clear the token when finished.</li>
+            </ol>
         </div>
     </details>
 
@@ -343,9 +423,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/regex-tester/</span>
             </div>
-            <p><strong>Purpose:</strong> Test JavaScript regular expressions against sample text—see match count, offsets, and capture groups.</p>
-            <p><strong>How:</strong> Enter a pattern and flags (<code>g i m s u y d</code>), paste test text, and review results live. Invalid patterns or flags show an error instead of failing silently.</p>
-            <p><strong>Tips:</strong> Add flag <code>g</code> to list all matches. There is a safety cap on match count for runaway patterns.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter a pattern and flags (e.g. <code>g</code>, <code>i</code>).</li>
+                <li>Paste test text.</li>
+                <li>Review matches and capture groups.</li>
+            </ol>
         </div>
     </details>
 
@@ -357,9 +440,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/text-diff/</span>
             </div>
-            <p><strong>Purpose:</strong> Line-by-line comparison of two texts (configs, logs, notes). Added lines are marked with <code>+</code>, removed with <code>-</code>.</p>
-            <p><strong>How:</strong> Paste Original (A) and Modified (B), then Compare. Use Swap A/B or Clear as needed. Both sides are required for a useful diff.</p>
-            <p><strong>Limits:</strong> Large files (many thousands of lines) may be slow in the browser—keep samples reasonable.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste original text in A and modified text in B.</li>
+                <li>Click Compare.</li>
+                <li>Read <code>+</code> added and <code>-</code> removed lines.</li>
+            </ol>
         </div>
     </details>
 
@@ -371,9 +457,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/cert-decoder/</span>
             </div>
-            <p><strong>Purpose:</strong> Inspect PEM certificates and certificate signing requests (CSRs). Computes DER size and SHA-256 / SHA-1 fingerprints in the browser.</p>
-            <p><strong>How:</strong> Paste a full PEM block (including <code>BEGIN</code> / <code>END</code> lines) and click Decode. On supporting browsers, subject/issuer/validity may also appear.</p>
-            <p><strong>Privacy:</strong> PEMs are not uploaded—parsing stays local. For deep ASN.1 dumps you may still use OpenSSL on your machine.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a full PEM block (including BEGIN/END lines).</li>
+                <li>Click Decode.</li>
+                <li>Review fingerprints and details.</li>
+            </ol>
         </div>
     </details>
 
@@ -385,9 +474,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/json-formatter/</span>
             </div>
-            <p><strong>Purpose:</strong> Pretty-print, minify, and validate JSON. Optional simple YAML → JSON conversion for basic key/value documents.</p>
-            <p><strong>How:</strong> Paste input, choose Pretty JSON, Minify, or YAML → JSON, then copy the output.</p>
-            <p><strong>Limits:</strong> YAML support is a lightweight subset (not full YAML 1.2). Complex YAML should be converted with a dedicated tool if needed.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste JSON or simple YAML.</li>
+                <li>Choose Pretty, Minify, or YAML → JSON.</li>
+                <li>Copy the output; fix validation errors if shown.</li>
+            </ol>
         </div>
     </details>
 
@@ -399,9 +491,11 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/cron-explainer/</span>
             </div>
-            <p><strong>Purpose:</strong> Translate a classic 5-field cron expression (minute hour day-of-month month day-of-week) into plain English plus a field-by-field breakdown.</p>
-            <p><strong>How:</strong> Paste an expression or pick a preset (daily, every 15 minutes, weekdays at 9am, etc.).</p>
-            <p><strong>Tips:</strong> Helpful for reading ops schedules; not a full crontab simulator with next-run calendars.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a 5-field cron expression (e.g. <code>0 9 * * 1-5</code>) or pick a preset.</li>
+                <li>Read the plain-English summary and field breakdown.</li>
+            </ol>
         </div>
     </details>
 
@@ -413,9 +507,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/contrast-checker/</span>
             </div>
-            <p><strong>Purpose:</strong> Measure the contrast ratio between foreground and background colors and check WCAG AA / AAA thresholds for normal and large text (plus UI graphics).</p>
-            <p><strong>How:</strong> Pick colors with the color inputs or type hex values; the preview and pass/fail list update live.</p>
-            <p><strong>Tips:</strong> Large-text thresholds are lower than body text. Use this when designing dark/light UI or accessibility-sensitive screens.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Pick foreground and background colors (picker or hex).</li>
+                <li>Read the ratio and AA/AAA pass/fail results.</li>
+                <li>Adjust until your text meets accessibility needs.</li>
+            </ol>
         </div>
     </details>
 
@@ -427,8 +524,13 @@
                 <span class="faq-pill">Authorized testing only</span>
                 <span class="faq-pill">/sqli-scanner/</span>
             </div>
-            <p><strong>Purpose:</strong> Educational / authorized testing helper for detecting simple SQL injection behaviors.</p>
-            <p><strong>Legal requirement:</strong> Only test systems you own or have written permission to assess. Unauthorized scanning can be illegal. See Terms of Service.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Confirm you own the target or have written permission.</li>
+                <li>Enter the URL and run the scan.</li>
+                <li>Review findings carefully (false positives possible).</li>
+            </ol>
+            <p><strong>Legal:</strong> Unauthorized scanning can be illegal. See Terms of Service.</p>
         </div>
     </details>
 
@@ -443,8 +545,12 @@
                 <span class="faq-pill">Client-side + AES</span>
                 <span class="faq-pill">/steganography/</span>
             </div>
-            <p><strong>Purpose:</strong> Hide encrypted messages inside images (LSB-style embedding) with a password protecting the payload.</p>
-            <p><strong>Tips:</strong> Prefer PNG for fidelity. Capacity depends on image size. Wrong password fails decrypt. Re-saving via social apps may destroy hidden bits.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Encode: upload a cover image (prefer PNG), enter message + password, embed, download stego image.</li>
+                <li>Decode: upload stego image, same password, extract message.</li>
+            </ol>
+            <p>Social re-saves often destroy hidden bits.</p>
         </div>
     </details>
 
@@ -456,8 +562,13 @@
                 <span class="faq-pill">Encrypted share</span>
                 <span class="faq-pill">/pastebin/</span>
             </div>
-            <p><strong>Purpose:</strong> Share text securely with client-side encryption; server holds ciphertext, not your key material by design.</p>
-            <p><strong>If you lose the link/key material:</strong> Content may be unrecoverable. Set expirations thoughtfully.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Write your text and create an encrypted paste.</li>
+                <li>Copy the full share link (keep any # key part intact).</li>
+                <li>Send the link over a trusted channel; recipient opens it to read.</li>
+            </ol>
+            <p>Lose the link/key → content may be unrecoverable.</p>
         </div>
     </details>
 
@@ -469,8 +580,13 @@
                 <span class="faq-pill">Encrypted upload</span>
                 <span class="faq-pill">/file-share/</span>
             </div>
-            <p><strong>Purpose:</strong> Encrypt files in the browser and share download links. Password gates may apply on download pages.</p>
-            <p><strong>Tips:</strong> Share links only over trusted channels. Large files depend on browser memory and network limits.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Select a file; optional password / email restrict.</li>
+                <li>Click Encrypt &amp; Upload and wait until finished.</li>
+                <li>Only then copy the “File Ready” share link and send it securely.</li>
+            </ol>
+            <p>Decryption key is often in the link after <code>#</code> — do not strip it.</p>
         </div>
     </details>
 
@@ -481,8 +597,12 @@
                 <span class="faq-pill"><i class="fas fa-camera"></i> Files</span>
                 <span class="faq-pill">/metadata-tool/</span>
             </div>
-            <p><strong>Purpose:</strong> Inspect or strip image metadata (camera, GPS, timestamps) often embedded as EXIF.</p>
-            <p><strong>Why empty?</strong> Many social apps strip metadata. Use original camera exports to see full data.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Upload an original photo (not a social-app re-download).</li>
+                <li>Inspect GPS / camera / timestamps.</li>
+                <li>Strip metadata if offered, then download a clean copy before sharing.</li>
+            </ol>
         </div>
     </details>
 
@@ -493,8 +613,12 @@
                 <span class="faq-pill"><i class="fas fa-eraser"></i> Files</span>
                 <span class="faq-pill">/redactor/</span>
             </div>
-            <p><strong>Purpose:</strong> Permanently obscure sensitive regions in screenshots/photos before sharing.</p>
-            <p><strong>Tip:</strong> Prefer heavy blur/pixelation over thin black bars alone; export a new file and discard the original if it contained secrets.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Upload a screenshot or photo.</li>
+                <li>Paint over sensitive areas (IDs, emails, tokens).</li>
+                <li>Export the redacted file; share only the new file.</li>
+            </ol>
         </div>
     </details>
 
@@ -505,23 +629,48 @@
                 <span class="faq-pill"><i class="fas fa-copyright"></i> Files</span>
                 <span class="faq-pill">/watermark/</span>
             </div>
-            <p><strong>Purpose:</strong> Add visible watermarks and/or invisible ownership signals to images.</p>
-            <p><strong>Visible</strong> deters casual reuse; <strong>invisible</strong> helps claim provenance but is not a legal registration by itself.</p>
-            <p><strong>Tips:</strong> Use corner position presets (top-left, center, bottom-right, etc.) or drag text/logo on the preview. Touch drag works on mobile.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Upload the image.</li>
+                <li>Set watermark text/logo and position (presets or drag).</li>
+                <li>Export the watermarked image.</li>
+            </ol>
         </div>
     </details>
 
     <details class="faq-item">
-        <summary>Base64 File</summary>
+        <summary>Base64 File — encode / decode files (with filename tips)</summary>
         <div class="faq-answer">
             <div class="faq-tool-meta">
                 <span class="faq-pill"><i class="fas fa-file-code"></i> Files</span>
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/base64-file/</span>
             </div>
-            <p><strong>Purpose:</strong> Encode a binary file to Base64 text, or decode Base64 back into a downloadable file.</p>
-            <p><strong>How:</strong> Choose Encode or Decode. For encode, pick a file (soft limit ~8&nbsp;MB). For decode, paste Base64 and set a download filename.</p>
-            <p><strong>Not encryption:</strong> Base64 is reversible without a secret—anyone can decode it. Use CryptoGuard or File Encryptor for confidentiality.</p>
+            <p><strong>Purpose:</strong> Turn any file into Base64 text, or turn Base64 text back into a real downloadable file. Runs only in your browser (max ~8&nbsp;MB).</p>
+            <p><strong>Encode an image (example):</strong></p>
+            <ol>
+                <li>Open Base64 File → choose <strong>Encode file → Base64</strong>.</li>
+                <li>Click the drop zone and pick your image (e.g. <code>vacation.jpg</code>).</li>
+                <li>Click <strong>Encode to Base64</strong>.</li>
+                <li>Click <strong>Copy</strong> on the long Output text. That string is your file in text form.</li>
+            </ol>
+            <p><strong>Decode back to a file:</strong></p>
+            <ol>
+                <li>Switch to <strong>Decode Base64 → file</strong>.</li>
+                <li>Paste the Base64 string into the text box (or encode first, then switch — the tool can reuse output).</li>
+                <li>Set <strong>Filename for download</strong> with the correct extension, for example:
+                    <ul>
+                        <li>JPEG photo → <code>photo-restored.jpg</code></li>
+                        <li>PNG icon → <code>logo.png</code></li>
+                        <li>PDF → <code>report.pdf</code></li>
+                        <li>Zip → <code>files.zip</code></li>
+                    </ul>
+                </li>
+                <li>Use the <strong>Quick fill</strong> chips if you need a starter name, then edit it.</li>
+                <li>Click <strong>Decode &amp; download</strong> and open the file with the right app.</li>
+            </ol>
+            <p><strong>Why not leave the default empty / .bin?</strong> The filename extension tells Windows/macOS how to open the file. A name like <code>decoded.bin</code> is raw binary — Photos or Acrobat will not know it is a picture or PDF. Always use the same type as the original.</p>
+            <p><strong>Not encryption:</strong> Anyone can decode Base64. For privacy use File Encryptor or CryptoGuard.</p>
         </div>
     </details>
 
@@ -536,8 +685,13 @@
                 <span class="faq-pill">Third-party APIs</span>
                 <span class="faq-pill">/threat-lookup/</span>
             </div>
-            <p><strong>Purpose:</strong> Query aggregated threat intelligence for IPs, URLs, or hashes via providers such as VirusTotal, AbuseIPDB, URLhaus (availability depends on configuration/API keys).</p>
-            <p><strong>Privacy note:</strong> The indicator you submit is sent to those providers. Do not submit confidential internal hostnames if policy forbids it.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter an IP, URL, or file hash.</li>
+                <li>Run lookup and review provider results.</li>
+                <li>Treat results as signals — confirm before acting.</li>
+            </ol>
+            <p>Indicators are sent to third-party APIs (when configured).</p>
         </div>
     </details>
 
@@ -548,8 +702,11 @@
                 <span class="faq-pill"><i class="fas fa-newspaper"></i> Network</span>
                 <span class="faq-pill">/threat-news/</span>
             </div>
-            <p><strong>Purpose:</strong> Read security news/feeds aggregated for quick situational awareness.</p>
-            <p>Content depends on configured feed sources; treat headlines as starting points, not final incident truth.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Open the feed and scan headlines.</li>
+                <li>Open stories of interest and verify at the original source.</li>
+            </ol>
         </div>
     </details>
 
@@ -560,8 +717,11 @@
                 <span class="faq-pill"><i class="fas fa-globe"></i> Network</span>
                 <span class="faq-pill">/whois-lookup/</span>
             </div>
-            <p><strong>Purpose:</strong> Retrieve registration-related domain information via WHOIS-style queries.</p>
-            <p>Privacy redaction by registries may hide registrant details. Results can vary by TLD and rate limits.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter a domain (e.g. <code>example.com</code>).</li>
+                <li>Run WHOIS and read registrar / dates / name servers (often partly redacted).</li>
+            </ol>
         </div>
     </details>
 
@@ -572,7 +732,11 @@
                 <span class="faq-pill"><i class="fas fa-network-wired"></i> Network</span>
                 <span class="faq-pill">/subnet-calc/</span>
             </div>
-            <p><strong>Purpose:</strong> Compute network, broadcast, usable hosts, and related fields from IP/CIDR inputs—useful for network design and labs.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter IP and prefix (e.g. <code>192.168.1.10/24</code>).</li>
+                <li>Compute and copy network, broadcast, mask, host range.</li>
+            </ol>
         </div>
     </details>
 
@@ -584,9 +748,12 @@
                 <span class="faq-pill">Client-side</span>
                 <span class="faq-pill">/ssh-fingerprint/</span>
             </div>
-            <p><strong>Purpose:</strong> Compute fingerprints for OpenSSH public keys (<code>ssh-ed25519</code>, <code>ssh-rsa</code>, etc.).</p>
-            <p><strong>How:</strong> Paste a full public key line (type + base64 + optional comment). Results include SHA-256 (OpenSSH-style Base64) and hex forms; MD5 when the browser’s Web Crypto supports it.</p>
-            <p><strong>Privacy:</strong> Keys are parsed only in your browser—nothing is uploaded.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a full OpenSSH public key line from <code>*.pub</code>.</li>
+                <li>Compute fingerprints (SHA-256 / hex / MD5 if available).</li>
+                <li>Copy results to verify host keys or authorized_keys.</li>
+            </ol>
         </div>
     </details>
 
@@ -597,8 +764,12 @@
                 <span class="faq-pill"><i class="fas fa-route"></i> Network</span>
                 <span class="faq-pill">/redirect-checker/</span>
             </div>
-            <p><strong>Purpose:</strong> Follow HTTP redirect chains to see intermediate URLs and status codes—helpful for phishing link analysis and open-redirect checks.</p>
-            <p>Only probe URLs you are allowed to investigate.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste a full URL (include <code>https://</code>).</li>
+                <li>Trace redirects and inspect each hop’s status and URL.</li>
+            </ol>
+            <p>Only probe URLs you may investigate.</p>
         </div>
     </details>
 
@@ -609,7 +780,11 @@
                 <span class="faq-pill"><i class="fas fa-link"></i> Network</span>
                 <span class="faq-pill">/s/</span>
             </div>
-            <p><strong>Purpose:</strong> Create short links for convenience. Shortened links still point to destinations—verify targets before clicking unknown shorts from untrusted sources.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Paste the long URL → Shorten → copy the short link.</li>
+                <li>Recipients open the short link and land on the original destination.</li>
+            </ol>
         </div>
     </details>
 
@@ -620,7 +795,12 @@
                 <span class="faq-pill"><i class="fas fa-qrcode"></i> Network</span>
                 <span class="faq-pill">/qr-generator/</span>
             </div>
-            <p><strong>Purpose:</strong> Generate QR codes from text/URLs for sharing. Be careful encoding secrets into QR images—anyone with the image can scan them.</p>
+            <p><strong>How to use (step by step):</strong></p>
+            <ol>
+                <li>Enter text or a URL.</li>
+                <li>Generate, then download/share the QR image.</li>
+            </ol>
+            <p>Anyone with the image can scan secrets encoded in a QR.</p>
         </div>
     </details>
 
