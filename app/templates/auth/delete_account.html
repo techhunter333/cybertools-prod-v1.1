@@ -8,7 +8,7 @@
         <div style="font-size: 2.5rem; color: #ef4444; margin-bottom: 0.5rem;"><i class="fas fa-user-slash"></i></div>
         <h2 style="margin: 0 0 0.4rem;">Delete your account</h2>
         <p style="color: var(--text-muted); margin: 0; line-height: 1.55;">
-            This permanently removes your CyberSuite account, favorites, and activity history.
+            This permanently removes your CyberSuite account, favorites, vault rows, and activity history.
             This cannot be undone.
         </p>
     </div>
@@ -16,23 +16,52 @@
     <div class="delete-warn-box">
         <strong><i class="fas fa-triangle-exclamation"></i> What will be deleted</strong>
         <ul>
-            <li>Your username, email, and password hash</li>
+            <li>Your username, email, and login credentials</li>
             <li>All favorites pinned to your account</li>
-            <li>Activity log entries for your user</li>
+            <li>Activity log and password-vault ciphertext for your user</li>
             <li>Session access (you will be signed out)</li>
         </ul>
         <p class="delete-note">
             Browser-only data (theme, recent tools list) stays in this browser until you clear site data.
-            Encrypted pastes/files you shared may expire on their own schedule and are not recovered by account deletion.
+            Encrypted pastes/files you shared may expire on their own schedule.
         </p>
+        {% if auth_mode in ('email', 'either') %}
+        <p class="delete-note" style="margin-top:0.75rem">
+            <strong>Google sign-in:</strong>
+            {% if auth_mode == 'email' %}
+            You signed in with Google and never set a password. Confirm by typing your account email below.
+            {% else %}
+            You can confirm with your password <em>or</em> by typing your account email ({{ account_email }}).
+            {% endif %}
+        </p>
+        {% endif %}
     </div>
 
     <form method="POST" class="delete-form" id="deleteAccountForm" autocomplete="off">
-                {% include "partials/csrf_field.html" %}
+        {% include "partials/csrf_field.html" %}
+
+        {% if auth_mode in ('password', 'either') %}
         <div class="form-group">
-            <label for="password">Current password</label>
-            <input type="password" name="password" id="password" class="form-control" required placeholder="Enter your password" autocomplete="current-password">
+            <label for="password">Current password{% if auth_mode == 'either' %} <span class="delete-optional">(optional if you use email below)</span>{% endif %}</label>
+            <input type="password" name="password" id="password" class="form-control"
+                   placeholder="Enter your password" autocomplete="current-password"
+                   {% if auth_mode == 'password' %}required{% endif %}>
         </div>
+        {% endif %}
+
+        {% if auth_mode in ('email', 'either') %}
+        <div class="form-group">
+            <label for="confirm_email">
+                Type your account email
+                {% if auth_mode == 'either' %}<span class="delete-optional">(or use password above)</span>{% endif %}
+            </label>
+            <input type="email" name="confirm_email" id="confirm_email" class="form-control"
+                   placeholder="{{ account_email }}" autocomplete="off"
+                   {% if auth_mode == 'email' %}required{% endif %}>
+            <p class="delete-field-hint">Must match: <code>{{ account_email }}</code></p>
+        </div>
+        {% endif %}
+
         <div class="form-group">
             <label for="confirm_text">Type <code>DELETE</code> to confirm</label>
             <input type="text" name="confirm_text" id="confirm_text" class="form-control" required placeholder="DELETE" autocomplete="off" spellcheck="false">
@@ -75,6 +104,16 @@
     font-size: 0.85rem;
     opacity: 0.95;
     line-height: 1.5;
+  }
+  .delete-field-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .delete-optional {
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 0.85em;
   }
   .delete-form .form-group { margin-bottom: 1rem; }
   .delete-check label {

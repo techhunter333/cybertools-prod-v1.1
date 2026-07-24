@@ -11,6 +11,10 @@ class User(UserMixin, db.Model):
     is_verified = db.Column(db.Boolean, default=False)
     is_admin = db.Column(db.Boolean, default=False)
     is_disabled = db.Column(db.Boolean, default=False)
+    # local = email/password; google = OAuth (may still set a password later)
+    auth_provider = db.Column(db.String(20), default="local")
+    # False when account was created via Google with a random unusable password
+    password_set = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     logs = db.relationship('ActivityLog', backref='user', lazy=True)
@@ -19,6 +23,13 @@ class User(UserMixin, db.Model):
     def is_active(self):
         """Flask-Login: disabled accounts cannot stay authenticated."""
         return not bool(self.is_disabled)
+
+    @property
+    def requires_password_for_delete(self):
+        """Google-only accounts without a user-chosen password confirm via email instead."""
+        if getattr(self, "password_set", True):
+            return True
+        return False
 
 class ActivityLog(db.Model):
     __tablename__ = 'activity_logs'

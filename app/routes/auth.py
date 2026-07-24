@@ -130,7 +130,9 @@ def register():
             username=username,
             email=email,
             password_hash=generate_password_hash(password, method='pbkdf2:sha256'),
-            is_verified=False
+            is_verified=False,
+            auth_provider="local",
+            password_set=True,
         )
 
 
@@ -190,6 +192,7 @@ def login():
 
         login_user(user, remember=True)
         session.permanent = True
+        session.pop("auth_via", None)  # email/password login
         now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
         session['login_date_ist'] = now_ist.strftime('%Y-%m-%d')
         log_activity(user.id, "User Logged In")
@@ -249,6 +252,12 @@ def profile():
                 flash(password_error, 'error')
             else:
                 current_user.password_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
+                try:
+                    current_user.password_set = True
+                    if not getattr(current_user, "auth_provider", None):
+                        current_user.auth_provider = "local"
+                except Exception:
+                    pass
                 flash('Password updated successfully.', 'success')
                 changes_made = True
 
@@ -262,18 +271,81 @@ def profile():
     return render_template('auth/profile.html')
 
 
+def _user_delete_auth_mode(user):
+    """
+    How the user must confirm deletion:
+    - password: must enter current password
+    - email: Google-only (no chosen password) — type account email
+    - either: Google account that may have set a password later (or pre-migration)
+    """
+    provider = (getattr(user, "auth_provider", None) or "local").lower()
+    via_google = provider == "google" or session.get("auth_via") == "google"
+    password_set = bool(getattr(user, "password_set", True))
+    if via_google and not password_set:
+        return "email"
+    if via_google and password_set:
+        return "either"
+    return "password"
+
+
+def _purge_user_related(user_id):
+    """Delete/null all rows referencing this user so FK constraints don't fail."""
+    from app.models import (
+        Favorite,
+        ActivityLog,
+        PasswordVaultEntry,
+        ShortUrl,
+        AdminAuditLog,
+        SiteAnnouncement,
+    )
+
+    Favorite.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    ActivityLog.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    try:
+        PasswordVaultEntry.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    except Exception:
+        pass
+    try:
+        ShortUrl.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    except Exception:
+        pass
+    try:
+        AdminAuditLog.query.filter_by(admin_id=user_id).delete(synchronize_session=False)
+    except Exception:
+        pass
+    try:
+        SiteAnnouncement.query.filter_by(updated_by=user_id).update(
+            {SiteAnnouncement.updated_by: None}, synchronize_session=False
+        )
+    except Exception:
+        pass
+
+
 @bp.route('/delete-account', methods=['GET', 'POST'])
 @login_required
 @limiter.limit("5 per hour")
 def delete_account():
     """Permanently delete the signed-in user and related account data."""
-    from app.models import Favorite, ActivityLog
+    # Ensure new columns exist (password_set / auth_provider)
+    try:
+        from app.routes.admin import ensure_admin_schema
+        ensure_admin_schema()
+    except Exception:
+        pass
+
+    auth_mode = _user_delete_auth_mode(current_user)
 
     if request.method == 'GET':
-        return render_template('auth/delete_account.html')
+        return render_template(
+            'auth/delete_account.html',
+            auth_mode=auth_mode,
+            account_email=current_user.email,
+            auth_provider=getattr(current_user, "auth_provider", "local") or "local",
+        )
 
     confirm = (request.form.get('confirm_text') or '').strip()
     password = request.form.get('password') or ''
+    confirm_email = (request.form.get('confirm_email') or '').strip().lower()
     understand = request.form.get('understand') == 'on'
 
     if confirm != 'DELETE':
@@ -284,11 +356,25 @@ def delete_account():
         flash('Please confirm that you understand this cannot be undone.', 'error')
         return redirect(url_for('auth.delete_account'))
 
-    # Google-only users may have a random password — still require password field OR skip if blank and hash matches? 
-    # Always require correct current password for non-empty check.
-    if not check_password_hash(current_user.password_hash, password):
-        flash('Incorrect password. Account was not deleted.', 'error')
-        return redirect(url_for('auth.delete_account'))
+    email_ok = confirm_email == (current_user.email or "").lower()
+    pass_ok = bool(password) and check_password_hash(current_user.password_hash, password)
+
+    if auth_mode == "password":
+        if not pass_ok:
+            flash('Incorrect password. Account was not deleted.', 'error')
+            return redirect(url_for('auth.delete_account'))
+    elif auth_mode == "email":
+        if not email_ok:
+            flash('Email does not match your account. Account was not deleted.', 'error')
+            return redirect(url_for('auth.delete_account'))
+    else:
+        # either — Google users (incl. pre-migration): password OR matching email
+        if not pass_ok and not email_ok:
+            flash(
+                'Confirm with your current password, or type your account email exactly. Account was not deleted.',
+                'error',
+            )
+            return redirect(url_for('auth.delete_account'))
 
     if current_user.is_admin:
         # Prevent accidental lockout of the sole admin
@@ -301,16 +387,18 @@ def delete_account():
     username = current_user.username
 
     try:
-        Favorite.query.filter_by(user_id=user_id).delete(synchronize_session=False)
-        ActivityLog.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+        _purge_user_related(user_id)
         user = User.query.get(user_id)
         if user:
             db.session.delete(user)
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        print(f"Account delete error: {e}")
-        flash('Could not delete account. Please try again or contact support.', 'error')
+        current_app.logger.exception("Account delete error: %s", e)
+        flash(
+            'Could not delete account (related data still linked). Please try again or contact support.',
+            'error',
+        )
         return redirect(url_for('auth.delete_account'))
 
     logout_user()
@@ -349,16 +437,26 @@ def google_authorized():
             username = (base[: max(1, 20 - len(suffix))] + suffix)[:20]
             counter += 1
 
-        # 3. Create new user
+        # 3. Create new user (random password — user never chose one)
         user = User(
             email=email,
             username=username,
             is_verified=True,  # Google users are trusted
-            password_hash=generate_password_hash(os.urandom(24).hex())
+            password_hash=generate_password_hash(os.urandom(24).hex()),
+            auth_provider="google",
+            password_set=False,
         )
         db.session.add(user)
         db.session.commit()
         log_activity(user.id, "User Registered via Google")
+    else:
+        # Existing account signing in with Google — mark provider if missing
+        try:
+            if not getattr(user, "auth_provider", None):
+                user.auth_provider = "google"
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
 
     if getattr(user, "is_disabled", False):
         flash("This account has been disabled. Contact support if you believe this is a mistake.", "error")
@@ -366,6 +464,7 @@ def google_authorized():
 
     login_user(user, remember=True)
     session.permanent = True
+    session["auth_via"] = "google"
     log_activity(user.id, "User Logged In via Google")
     now_ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
     session['login_date_ist'] = now_ist.strftime('%Y-%m-%d')

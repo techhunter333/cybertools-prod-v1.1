@@ -84,9 +84,11 @@ def ensure_admin_schema():
     except Exception as e:
         current_app.logger.warning("ensure admin tables: %s", e)
 
-    # SQLite-friendly column adds
+    # SQLite / MySQL-friendly column adds (ignore if already present)
     alters = [
         ("users", "is_disabled", "BOOLEAN DEFAULT 0"),
+        ("users", "auth_provider", "VARCHAR(20) DEFAULT 'local'"),
+        ("users", "password_set", "BOOLEAN DEFAULT 1"),
         ("contact_messages", "is_read", "BOOLEAN DEFAULT 0"),
     ]
     for table, col, coltype in alters:

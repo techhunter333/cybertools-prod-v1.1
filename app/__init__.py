@@ -455,52 +455,65 @@ def create_app():
     def access_denied(e):
         return render_template('errors/403.html'), 403
 
-  # 2. Updated Stats for IST (Robust Version)
+    def _skip_heavy_context():
+        ep = request.endpoint or ""
+        return (not ep) or ("static" in ep) or ep.endswith(".static")
+
+    # 2. Footer visitor stats (cached — COUNT DISTINCT is expensive)
     @app.context_processor
     def inject_footer_stats():
+        from app.extensions import cache_get_visitor, cache_set_visitor
+        if _skip_heavy_context():
+            return dict(visitor_total=0, visitor_today=0)
+        cached = cache_get_visitor(120.0)
+        if cached is not None:
+            return dict(cached)
         from app.models import SiteVisit
         from datetime import datetime, timedelta
         from sqlalchemy import func, distinct
-
         try:
-            # Calculate exactly when "Today" started in IST
             now_utc = datetime.utcnow()
             now_ist = now_utc + timedelta(hours=5, minutes=30)
             start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
-
-            # Convert that IST midnight back to UTC for the database
             start_of_today_utc = start_of_today_ist - timedelta(hours=5, minutes=30)
-
-            # Total Unique IPs ever
             total_visits = db.session.query(func.count(distinct(SiteVisit.ip_address))).scalar() or 0
-
-            # Visits that happened AFTER midnight IST
             today_visits = SiteVisit.query.filter(SiteVisit.timestamp >= start_of_today_utc).count() or 0
-
-            return dict(visitor_total=total_visits, visitor_today=today_visits)
+            data = dict(visitor_total=total_visits, visitor_today=today_visits)
+            cache_set_visitor(data)
+            return data
         except Exception as e:
-            print(f"Stats Error: {e}")
+            app.logger.warning("Stats Error: %s", e)
             return dict(visitor_total=0, visitor_today=0)
 
-    # [NEW] Global Favorites Processor (To prevent Sidebar errors)
+    # Global Favorites (cached per user — was queried on EVERY page, often twice)
     @app.context_processor
     def inject_favorites():
         from flask_login import current_user
+        from app.extensions import cache_get_favorites, cache_set_favorites
+        if _skip_heavy_context() or not current_user.is_authenticated:
+            return dict(user_favorites=[])
+        uid = current_user.id
+        hit = cache_get_favorites(uid, 45.0)
+        if hit is not None:
+            return dict(user_favorites=hit)
         from .models import Favorite
-        if current_user.is_authenticated:
-            try:
-                favs = Favorite.query.filter_by(user_id=current_user.id).all()
-                return dict(user_favorites=favs)
-            except:
-                return dict(user_favorites=[])
-        return dict(user_favorites=[])
+        try:
+            favs = Favorite.query.filter_by(user_id=uid).all()
+            cache_set_favorites(uid, favs)
+            return dict(user_favorites=favs)
+        except Exception:
+            return dict(user_favorites=[])
 
     @app.context_processor
     def inject_site_announcement():
         """Site-wide banner for signed-in users (managed in Admin → Banner)."""
         from flask_login import current_user
-        if not current_user.is_authenticated:
+        from app.extensions import cache_get_announcement, cache_set_announcement
+        if _skip_heavy_context() or not current_user.is_authenticated:
             return dict(site_announcement=None)
+        hit, ann = cache_get_announcement(60.0)
+        if hit:
+            return dict(site_announcement=ann)
         try:
             from .models import SiteAnnouncement
             ann = (
@@ -508,6 +521,7 @@ def create_app():
                 .order_by(SiteAnnouncement.updated_at.desc())
                 .first()
             )
+            cache_set_announcement(ann)
             return dict(site_announcement=ann)
         except Exception:
             return dict(site_announcement=None)

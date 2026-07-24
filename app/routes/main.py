@@ -8,11 +8,17 @@ from sqlalchemy import func
 import uuid
 bp = Blueprint('main', __name__)
 
-# --- HELPER: TRACK VISITOR ---
+# --- HELPER: TRACK VISITOR (once per IP per day; skip if already tracked this session) ---
 def track_visitor():
     from datetime import datetime, timedelta
     from app.models import SiteVisit
     from app.extensions import db
+    from flask import session
+
+    # Session fast-path — avoids a DB round-trip on every dashboard load
+    today_key = datetime.utcnow().strftime("%Y-%m-%d")
+    if session.get("visit_tracked_day") == today_key:
+        return
 
     # 1. Get Real IP
     ip = request.headers.get('X-Forwarded-For', request.remote_addr)
@@ -27,7 +33,7 @@ def track_visitor():
     start_of_today_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
     start_of_today_utc = start_of_today_ist - timedelta(hours=5, minutes=30)
 
-    # 3. Check Database directly
+    # 3. Check Database only if session did not already mark today
     existing_visit = SiteVisit.query.filter(
         SiteVisit.ip_address == ip,
         SiteVisit.timestamp >= start_of_today_utc
@@ -42,6 +48,9 @@ def track_visitor():
         except Exception as e:
             db.session.rollback()
             print(f"Tracking error: {e}")
+            return
+
+    session["visit_tracked_day"] = today_key
 
 
 # --- ROUTES ---
@@ -177,7 +186,7 @@ def faq():
 @bp.route('/api/toggle-favorite', methods=['POST'])
 @login_required
 def toggle_favorite():
-    data = request.json
+    data = request.json or {}
     endpoint = data.get('endpoint')
     name = data.get('name')
 
@@ -192,14 +201,8 @@ def toggle_favorite():
         action = "added"
 
     db.session.commit()
+    from app.extensions import cache_bust_favorites
+    cache_bust_favorites(current_user.id)
     return jsonify({'status': 'success', 'action': action})
 
-# Pass favorites to every template automatically
-@bp.app_context_processor
-def inject_favorites():
-    if current_user.is_authenticated:
-        # Import Favorite model inside the function to avoid circular import if needed
-        from app.models import Favorite
-        favs = Favorite.query.filter_by(user_id=current_user.id).all()
-        return dict(user_favorites=favs)
-    return dict(user_favorites=[])
+# Favorites are injected once in app/__init__.py (cached). Do not duplicate here.
