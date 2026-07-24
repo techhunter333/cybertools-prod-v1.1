@@ -53,6 +53,25 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function setProcessMode(op) {
+        if (!processBtn) return;
+        const isVerify = op === 'verify';
+        processBtn.classList.toggle('is-sign', !isVerify);
+        processBtn.classList.toggle('is-verify', isVerify);
+        processBtn.setAttribute('data-mode', isVerify ? 'verify' : 'sign');
+        // Clear any leftover inline colors so CSS classes win
+        processBtn.style.background = '';
+        processBtn.style.color = '';
+        processBtn.style.webkitTextFillColor = '';
+
+        const btnLabel = processBtn.querySelector('.sig-process-label') || processBtn.querySelector('span');
+        const icon = processBtn.querySelector('i');
+        if (btnLabel) btnLabel.textContent = isVerify ? 'Process (Verify)' : 'Process (Sign)';
+        if (icon) {
+            icon.className = isVerify ? 'fas fa-shield-alt' : 'fas fa-pen-fancy';
+        }
+    }
+
     function switchTab(clickedTab) {
         // Update Tabs UI
         tabLinks.forEach(l => l.classList.remove('active'));
@@ -63,12 +82,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (op === 'sign') {
             signTabContent.classList.add('active');
             verifyTabContent.classList.remove('active');
-            processBtn.textContent = "Process (Sign)";
         } else {
             verifyTabContent.classList.add('active');
             signTabContent.classList.remove('active');
-            processBtn.textContent = "Process (Verify)";
         }
+
+        setProcessMode(op);
 
         // Update Hidden Input
         operationInput.value = op;
@@ -218,10 +237,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if(inputFileElem) {
         inputFileElem.addEventListener('change', () => {
+            const labelEl = document.getElementById('sig-file-label');
             if (inputFileElem.files.length > 0) {
-                selectedFilenameElem.textContent = `Selected: ${inputFileElem.files[0].name}`;
+                const name = inputFileElem.files[0].name;
+                if (selectedFilenameElem) selectedFilenameElem.textContent = `Selected: ${name}`;
+                if (labelEl) labelEl.textContent = name;
             } else {
-                selectedFilenameElem.textContent = "";
+                if (selectedFilenameElem) selectedFilenameElem.textContent = "";
+                if (labelEl) labelEl.textContent = "Click to choose a file";
             }
         });
     }
@@ -240,4 +263,5 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Initial UI Set
     toggleInputType();
+    setProcessMode(operationInput ? operationInput.value : 'sign');
 });

@@ -719,6 +719,14 @@ label {
     background-color: #f9fafb;
     font-family: inherit;
 }
+/* Native file control: keep neutral so theme CSS can style without a black box */
+input[type="file"],
+input[type="file"].form-control {
+    background-color: transparent;
+    padding: 0.5rem;
+    border-style: dashed;
+    cursor: pointer;
+}
 /* Checkboxes / radios must not inherit full-width text-field styles */
 input[type="checkbox"],
 input[type="radio"] {
@@ -869,8 +877,8 @@ input[type="radio"]:focus {
    DARK THEME OVERRIDE FIX
    ========================================= */
 /* This makes the rules more specific, forcing the browser to apply them */
-[data-theme="dark"] .form-control,
-[data-theme="dark"] input,
+[data-theme="dark"] .form-control:not([type="file"]),
+[data-theme="dark"] input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
     background-color: var(--input-bg);

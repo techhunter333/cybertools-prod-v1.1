@@ -15,33 +15,44 @@
             </p>
         </div>
 
-        <form id="signature-form" novalidate>
+        <form id="signature-form" class="sig-tool-form" novalidate>
             <div class="form-group">
-                <label style="font-weight: 700; margin-bottom: 12px; display: block;">Input Type:</label>
-                <div class="radio-group">
+                <label class="sig-field-label">Input Type</label>
+                <div class="sig-type-toggle radio-group" role="group" aria-label="Input type">
                     <input type="radio" id="inputTypeText" name="inputType" value="text" checked>
-                    <label for="inputTypeText">Text</label>
+                    <label for="inputTypeText" class="sig-type-btn">
+                        <i class="fas fa-font" aria-hidden="true"></i>
+                        <span>Text</span>
+                    </label>
                     <input type="radio" id="inputTypeFile" name="inputType" value="file">
-                    <label for="inputTypeFile">File</label>
+                    <label for="inputTypeFile" class="sig-type-btn">
+                        <i class="fas fa-file-alt" aria-hidden="true"></i>
+                        <span>File</span>
+                    </label>
                 </div>
             </div>
 
             <div id="text-input-area" class="form-group">
-                <label for="inputText" style="font-weight: 700; margin-bottom: 12px; display: block;">Input Text:</label>
+                <label for="inputText" class="sig-field-label">Input Text</label>
                 <textarea id="inputText" name="inputText" class="form-control styled-textarea" rows="8" placeholder="Enter text..."></textarea>
             </div>
             <div id="file-input-area" class="form-group" style="display: none;">
-                <label for="inputFile" style="font-weight: 700; margin-bottom: 12px; display: block;">Select File:</label>
-                <input type="file" id="inputFile" name="inputFile" class="form-control styled-file-input">
-                <p id="selected-sig-filename" style="margin-top: 10px; color: var(--text-main); font-weight: 700; font-size: 1rem;"></p>
+                <label class="sig-field-label">Select File</label>
+                <label for="inputFile" class="sig-file-drop">
+                    <i class="fas fa-file-upload" aria-hidden="true"></i>
+                    <span class="sig-file-label" id="sig-file-label">Click to choose a file</span>
+                    <span class="sig-file-hint">Any file type supported</span>
+                    <input type="file" id="inputFile" name="inputFile">
+                </label>
+                <p id="selected-sig-filename" class="sig-selected-name"></p>
             </div>
             
             <div class="form-group">
-                <label for="secretKey" style="font-weight: 700; margin-bottom: 12px; display: block;">Shared Secret Key:</label>
+                <label for="secretKey" class="sig-field-label">Shared Secret Key</label>
                 <input type="password" id="secretKey" name="secretKey" class="form-control styled-input" required placeholder="Enter key..." autocomplete="off">
             </div>
 
-            <div class="tabs">
+            <div class="tabs sig-op-tabs">
                 <button type="button" class="tab-link active" data-tab="sign-options-content" data-op="sign">Sign Data</button>
                 <button type="button" class="tab-link" data-tab="verify-options-content" data-op="verify">Verify Signature</button>
             </div>
@@ -50,13 +61,14 @@
             <div id="sign-options-content" class="tab-content active"></div>
             <div id="verify-options-content" class="tab-content">
                 <div class="form-group">
-                    <label for="signatureToVerify" style="font-weight: 700; margin-bottom: 12px; display: block;">Signature to Verify (Hex):</label>
+                    <label for="signatureToVerify" class="sig-field-label">Signature to Verify (Hex)</label>
                     <input type="text" id="signatureToVerify" name="signatureToVerify" class="form-control styled-input" placeholder="Paste signature...">
                 </div>
             </div>
 
-            <button type="button" id="process-sig-btn" class="btn-primary full-width">
-                <i class="fas fa-pen-fancy"></i> <span>Process (Sign)</span>
+            <button type="button" id="process-sig-btn" class="sig-process-btn full-width is-sign" data-mode="sign">
+                <i class="fas fa-pen-fancy" aria-hidden="true"></i>
+                <span class="sig-process-label">Process (Sign)</span>
             </button>
         </form>
 
@@ -93,179 +105,325 @@
         </div>
     </div>
 
-    <!-- Fixed Colors for Tabs & Process Button -->
     <style>
-        /* Tabs - Distinct Colors */
-        .tabs {
+        /* ========== HMAC Signature tool UI (beats global theme) ========== */
+        .tool-wrapper .sig-field-label {
+            font-weight: 700 !important;
+            margin-bottom: 10px !important;
+            display: block !important;
+            color: var(--ink, var(--text-main)) !important;
+            -webkit-text-fill-color: var(--ink, var(--text-main)) !important;
+            font-size: 0.95rem !important;
+        }
+
+        /* Text / File segmented control */
+        .tool-wrapper .sig-type-toggle {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+            padding: 0.4rem;
+            border-radius: 14px;
+            border: 1px solid var(--hairline, var(--border));
+            background: var(--canvas-soft, var(--bg-body));
+            box-sizing: border-box;
+        }
+        .tool-wrapper .sig-type-toggle input[type="radio"] {
+            position: absolute !important;
+            opacity: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            pointer-events: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        .tool-wrapper .sig-type-toggle .sig-type-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.5rem !important;
+            margin: 0 !important;
+            padding: 0.85rem 1rem !important;
+            border-radius: 10px !important;
+            border: 1px solid transparent !important;
+            background: transparent !important;
+            color: var(--mute, #71717a) !important;
+            -webkit-text-fill-color: var(--mute, #71717a) !important;
+            font-weight: 700 !important;
+            font-size: 0.95rem !important;
+            cursor: pointer !important;
+            box-shadow: none !important;
+            transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s !important;
+            user-select: none;
+        }
+        .tool-wrapper .sig-type-toggle .sig-type-btn i,
+        .tool-wrapper .sig-type-toggle .sig-type-btn span {
+            color: inherit !important;
+            -webkit-text-fill-color: inherit !important;
+        }
+        .tool-wrapper .sig-type-toggle .sig-type-btn:hover {
+            color: var(--ink, #09090b) !important;
+            -webkit-text-fill-color: var(--ink, #09090b) !important;
+            background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+        }
+        .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn {
+            background: #0a0a0a !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            border-color: #0a0a0a !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+        }
+        .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn i,
+        .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn span {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn {
+            background: #ffffff !important;
+            color: #0a0a0a !important;
+            -webkit-text-fill-color: #0a0a0a !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+        }
+        html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn i,
+        html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn span {
+            color: #0a0a0a !important;
+            -webkit-text-fill-color: #0a0a0a !important;
+        }
+        html[data-theme="dark"] .tool-wrapper .sig-type-toggle .sig-type-btn:hover {
+            color: #fafafa !important;
+            -webkit-text-fill-color: #fafafa !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Sign / Verify tabs */
+        .tool-wrapper .sig-op-tabs.tabs {
             display: flex;
-            background: var(--bg-body);
+            background: var(--canvas-soft, var(--bg-body));
             padding: 8px;
             border-radius: 16px;
-            border: 1px solid var(--border);
-            margin: 32px 0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border: 1px solid var(--hairline, var(--border));
+            margin: 28px 0 20px;
+            gap: 6px;
             overflow: hidden;
         }
-
-        .tab-link {
+        .tool-wrapper .sig-op-tabs .tab-link {
             flex: 1;
-            padding: 16px;
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 1.05rem;
+            padding: 14px 12px;
+            border: none !important;
+            background: transparent !important;
+            color: var(--mute, #71717a) !important;
+            -webkit-text-fill-color: var(--mute, #71717a) !important;
+            font-weight: 700 !important;
+            font-size: 1rem !important;
             cursor: pointer;
             border-radius: 12px;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
+        }
+        .tool-wrapper .sig-op-tabs .tab-link:hover:not(.active) {
+            color: var(--ink, #09090b) !important;
+            -webkit-text-fill-color: var(--ink, #09090b) !important;
+            background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+        }
+        html[data-theme="dark"] .tool-wrapper .sig-op-tabs .tab-link:hover:not(.active) {
+            color: #fafafa !important;
+            -webkit-text-fill-color: #fafafa !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+        .tool-wrapper .sig-op-tabs .tab-link[data-op="sign"].active,
+        .tool-wrapper button.tab-link[data-op="sign"].active {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4) !important;
+        }
+        .tool-wrapper .sig-op-tabs .tab-link[data-op="verify"].active,
+        .tool-wrapper button.tab-link[data-op="verify"].active {
+            background: #6366f1 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4) !important;
         }
 
-        .tab-link:hover {
-            color: var(--text-main);
+        .tool-wrapper .tab-content { display: none; }
+        .tool-wrapper .tab-content.active { display: block; }
+
+        /*
+         * Process button — never inherit dull grey from .tool-wrapper span
+         * Mode classes: .is-sign / .is-verify
+         */
+        .tool-wrapper #process-sig-btn.sig-process-btn,
+        .tool-wrapper button#process-sig-btn.sig-process-btn,
+        .tool-wrapper .sig-process-btn#process-sig-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.55rem !important;
+            width: 100% !important;
+            padding: 1rem 1.25rem !important;
+            font-size: 1.1rem !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.01em !important;
+            border-radius: 14px !important;
+            border: none !important;
+            cursor: pointer !important;
+            opacity: 1 !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn.is-sign,
+        .tool-wrapper button#process-sig-btn.sig-process-btn.is-sign {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35) !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn.is-verify,
+        .tool-wrapper button#process-sig-btn.sig-process-btn.is-verify {
+            background: #6366f1 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            box-shadow: 0 8px 22px rgba(99, 102, 241, 0.4) !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn:hover {
+            transform: translateY(-2px) !important;
+            opacity: 1 !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn.is-sign:hover {
+            background: #dc2626 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn.is-verify:hover {
+            background: #4f46e5 !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        .tool-wrapper #process-sig-btn.sig-process-btn i,
+        .tool-wrapper #process-sig-btn.sig-process-btn span,
+        .tool-wrapper #process-sig-btn.sig-process-btn .sig-process-label,
+        .tool-wrapper #process-sig-btn.sig-process-btn * {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            opacity: 1 !important;
+        }
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-sign,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-verify,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn i,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn span,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn .sig-process-label,
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn * {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-sign {
+            background: #ef4444 !important;
+        }
+        html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-verify {
+            background: #6366f1 !important;
         }
 
-        /* Sign Data Tab - Red/Orange when active */
-        .tab-link[data-op="sign"].active {
-            background: #f87171; /* red-400 */
-            color: white;
-            box-shadow: 0 4px 12px rgba(248,113,113,0.4);
-        }
-
-        /* Verify Signature Tab - Purple/Blue when active */
-        .tab-link[data-op="verify"].active {
-            background: #818cf8; /* indigo-400 */
-            color: white;
-            box-shadow: 0 4px 12px rgba(129,140,248,0.4);
-        }
-
-        /* Process Button - Changes color based on active tab */
-        #process-sig-btn {
-            padding: 18px;
-            font-size: 1.2rem;
-            font-weight: 700;
-            border-radius: 16px;
-            box-shadow: 0 8px 20px rgba(99,102,241,0.3);
-            transition: all 0.3s ease;
-            background: #f87171; /* Default: Sign (red) */
-        }
-
-        /* When Verify tab is active */
-        body.verify-mode #process-sig-btn,
-        .tab-link[data-op="verify"].active ~ #process-sig-btn {
-            background: #818cf8 !important; /* indigo */
-            box-shadow: 0 8px 20px rgba(129,140,248,0.3);
-        }
-
-        #process-sig-btn:hover {
-            transform: translateY(-3px);
-        }
-
-        /* Rest of styles unchanged */
-        .radio-group {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 24px;
-        }
-
-        .radio-group input[type="radio"] { display: none; }
-
-        .radio-group label {
-            padding: 14px 28px;
-            border: 1px solid var(--border);
-            background: var(--bg-body);
-            border-radius: 50px;
+        /* File drop */
+        .tool-wrapper .sig-file-drop {
+            display: block;
+            border: 2px dashed var(--hairline, var(--border));
+            border-radius: 14px;
+            padding: 1.4rem 1rem;
+            text-align: center;
+            background: var(--canvas-soft, var(--bg-body));
             cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            transition: border-color 0.2s, background 0.2s;
         }
-
-        .radio-group input[type="radio"]:checked + label {
-            background: var(--accent);
-            color: var(--on-primary, #0a0a0a);
-            border-color: var(--accent);
-            box-shadow: 0 6px 16px rgba(99,102,241,0.3);
+        .tool-wrapper .sig-file-drop:hover {
+            border-color: #6366f1;
+            background: var(--canvas-elevated, var(--bg-card));
+        }
+        .tool-wrapper .sig-file-drop > i.fa-file-upload {
+            font-size: 1.5rem;
+            color: #6366f1 !important;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .tool-wrapper .sig-file-drop .sig-file-label {
+            color: var(--ink, var(--text-main)) !important;
+            -webkit-text-fill-color: var(--ink, var(--text-main)) !important;
+            font-weight: 700;
+            display: block;
+        }
+        .tool-wrapper .sig-file-drop .sig-file-hint {
+            color: var(--mute, var(--text-muted)) !important;
+            -webkit-text-fill-color: var(--mute, var(--text-muted)) !important;
+            font-size: 0.85rem;
+            margin-top: 0.35rem;
+            display: block;
+        }
+        .tool-wrapper .sig-file-drop input[type="file"] {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            border: 0 !important;
+            background: transparent !important;
+            opacity: 0 !important;
+        }
+        .tool-wrapper .sig-selected-name {
+            margin-top: 10px;
+            color: var(--ink, var(--text-main)) !important;
+            font-weight: 700;
+            font-size: 0.95rem;
+            min-height: 0;
         }
 
         .styled-textarea, .styled-input {
-            padding: 18px 24px;
-            font-size: 1.1rem;
-            border-radius: 16px;
-            background: var(--bg-body);
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-            transition: all 0.3s ease;
+            padding: 16px 18px;
+            font-size: 1rem;
+            border-radius: 14px;
+            transition: all 0.2s ease;
         }
-
-        .styled-textarea:focus, .styled-input:focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
-        }
-
         .result-section {
-            margin-top: 40px;
-            padding: 32px;
-            background: var(--bg-body);
-            border-radius: 20px;
-            border: 1px solid var(--border);
-            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            margin-top: 36px;
+            padding: 28px;
+            background: var(--canvas-soft, var(--bg-body));
+            border-radius: 18px;
+            border: 1px solid var(--hairline, var(--border));
         }
-
         .code-block {
-            background: var(--bg-card);
+            background: var(--canvas-elevated, var(--bg-card));
             padding: 12px 16px;
             border-radius: 12px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.95rem;
+            font-family: ui-monospace, 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
             word-break: break-all;
             display: block;
             margin: 12px 0;
-            border: 1px solid var(--border);
+            border: 1px solid var(--hairline, var(--border));
+            color: var(--ink, var(--text-main));
         }
-
         .instructions {
-            margin-top: 50px;
-            padding: 28px;
-            background: var(--bg-body);
-            border-radius: 20px;
-            border-left: 4px solid var(--accent);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            margin-top: 44px;
+            padding: 24px;
+            background: var(--canvas-soft, var(--bg-body));
+            border-radius: 18px;
+            border-left: 4px solid #6366f1;
         }
-
         .spinner {
-            width: 60px;
-            height: 60px;
-            border: 6px solid var(--border);
-            border-top-color: var(--accent);
+            width: 52px;
+            height: 52px;
+            border: 5px solid var(--border);
+            border-top-color: #6366f1;
             border-radius: 50%;
-            animation: spin 1.2s ease-in-out infinite;
-            margin: 40px auto;
+            animation: sig-spin 1s linear infinite;
+            margin: 32px auto;
         }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+        @keyframes sig-spin { to { transform: rotate(360deg); } }
     </style>
 {% endblock %}
 
 {% block scripts %}
     <script src="{{ url_for('digital_signature.static', filename='script.js') }}"></script>
-    <!-- Optional: Add JS to sync Process button color with active tab -->
-    <script>
-        document.querySelectorAll('.tab-link').forEach(tab => {
-            tab.addEventListener('click', function() {
-                const op = this.getAttribute('data-op');
-                const btn = document.getElementById('process-sig-btn');
-                const span = btn.querySelector('span');
-                
-                if (op === 'sign') {
-                    btn.style.background = '#f87171';
-                    span.textContent = 'Process (Sign)';
-                } else {
-                    btn.style.background = '#818cf8';
-                    span.textContent = 'Process (Verify)';
-                }
-            });
-        });
-    </script>
 {% endblock %}

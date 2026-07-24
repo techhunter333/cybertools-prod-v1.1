@@ -1536,7 +1536,7 @@ html[data-theme="light"] select {
   background: #ffffff !important;
   color: #09090b !important;
 }
-html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-control:not([type="file"]),
 html[data-theme="dark"] input[type="text"],
 html[data-theme="dark"] input[type="email"],
 html[data-theme="dark"] input[type="password"],
@@ -1544,8 +1544,8 @@ html[data-theme="dark"] input[type="number"],
 html[data-theme="dark"] input[type="search"],
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] select,
-[data-theme="dark"] .form-control,
-[data-theme="dark"] input,
+[data-theme="dark"] .form-control:not([type="file"]),
+[data-theme="dark"] input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
   background-color: #171717 !important;
@@ -3340,15 +3340,37 @@ html[data-theme="dark"] .content-wrapper th {
 /* tool ajax error uses .alert.error — covered by toast/alert rules above */
 
 /* Tab links used in digital signature etc. */
-html[data-theme="dark"] .tab-link {
+html[data-theme="dark"] .tab-link:not(.active) {
   color: #a3a3a3 !important;
+  -webkit-text-fill-color: #a3a3a3 !important;
 }
+/* Default active chip: white surface + dark text (not white-on-white) */
 html[data-theme="dark"] .tab-link.active {
-  color: #ffffff !important;
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+  -webkit-text-fill-color: #0a0a0a !important;
 }
-/* Colored active tabs keep white text (ok on red/indigo) */
-html[data-theme="dark"] .tab-link[data-op].active {
+/* Colored Sign/Verify tabs: keep white label on red/indigo */
+html[data-theme="dark"] .tab-link[data-op="sign"].active,
+html[data-theme="dark"] .tab-link[data-op="verify"].active {
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="dark"] .tab-link[data-op="sign"].active {
+  background: #f87171 !important;
+}
+html[data-theme="dark"] .tab-link[data-op="verify"].active {
+  background: #818cf8 !important;
+}
+html[data-theme="light"] .tab-link[data-op="sign"].active {
+  background: #f87171 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="light"] .tab-link[data-op="verify"].active {
+  background: #818cf8 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 
 /* Ensure online badge still green */
@@ -3379,7 +3401,23 @@ button.tab-link-steg.active,
 .nt-mode-btn.is-active {
   background: var(--ink) !important;
   color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
   border-color: var(--ink) !important;
+}
+/* HMAC Sign/Verify: colored tabs override monochrome active chip */
+.tab-link[data-op="sign"].active,
+button.tab-link[data-op="sign"].active {
+  background: #f87171 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #f87171 !important;
+}
+.tab-link[data-op="verify"].active,
+button.tab-link[data-op="verify"].active {
+  background: #818cf8 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #818cf8 !important;
 }
 
 /* New tools: segmented toggles (Encrypt/Decrypt, digits, types, etc.) */
@@ -3535,28 +3573,108 @@ html[data-theme="dark"] .nt-tool .nt-seg .op-btn.active * {
   transform: none !important;
 }
 
-/* File inputs readable both themes */
+/* File inputs readable both themes — avoid solid black “No file chosen” box */
 .tool-wrapper input[type="file"],
-.image-upload-container input[type="file"] {
+.image-upload-container input[type="file"],
+input[type="file"].form-control,
+input.form-control[type="file"],
+input.styled-file-input {
   background: var(--canvas-elevated) !important;
   color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
   border: 1px dashed var(--hairline) !important;
+  border-radius: var(--radius, 10px) !important;
+  padding: 0.65rem 0.75rem !important;
+  box-shadow: none !important;
+  color-scheme: light;
+  cursor: pointer;
+  line-height: 1.4;
+}
+html[data-theme="dark"] .tool-wrapper input[type="file"],
+html[data-theme="dark"] .image-upload-container input[type="file"],
+html[data-theme="dark"] input[type="file"].form-control,
+html[data-theme="dark"] input.form-control[type="file"],
+html[data-theme="dark"] input.styled-file-input,
+html[data-theme="dark"] input[type="file"] {
+  background: #1a1a1a !important;
+  color: #fafafa !important;
+  -webkit-text-fill-color: #fafafa !important;
+  border: 1px dashed #404040 !important;
+  color-scheme: dark;
+}
+html[data-theme="light"] .tool-wrapper input[type="file"],
+html[data-theme="light"] input[type="file"].form-control,
+html[data-theme="light"] input.styled-file-input,
+html:not([data-theme]) input[type="file"] {
+  background: #ffffff !important;
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
+  border: 1px dashed #d4d4d8 !important;
+  color-scheme: light;
 }
 .tool-wrapper input[type="file"]::file-selector-button,
-.image-upload-container input[type="file"]::file-selector-button {
+.image-upload-container input[type="file"]::file-selector-button,
+input[type="file"].form-control::file-selector-button,
+input.styled-file-input::file-selector-button,
+input[type="file"]::file-selector-button {
   background: var(--ink) !important;
   color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
   border: none !important;
+  border-radius: 8px !important;
+  padding: 0.45rem 0.85rem !important;
+  margin-right: 0.75rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] input[type="file"]::file-selector-button {
+  background: #fafafa !important;
+  color: #0a0a0a !important;
+  -webkit-text-fill-color: #0a0a0a !important;
+}
+html[data-theme="light"] input[type="file"]::file-selector-button,
+html:not([data-theme]) input[type="file"]::file-selector-button {
+  background: #09090b !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+/* Visually-hidden native file inputs (custom drop zones) */
+.sig-file-drop input[type="file"],
+.b64-file-drop input[type="file"],
+.file-drop-area input[type="file"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 0 !important;
+  color-scheme: inherit !important;
 }
 
 /* Generic tool body text — kill leftover dark-theme-only greys */
 .tool-wrapper,
 .tool-wrapper p,
-.tool-wrapper span:not(.alert-close):not(.blinking-dot),
+.tool-wrapper span:not(.alert-close):not(.blinking-dot):not(.sig-process-label):not(.sig-file-label):not(.sig-file-hint),
 .tool-wrapper small,
 .tool-wrapper li,
 .tool-wrapper .card-desc {
   color: var(--body);
+}
+/* Never paint action-button labels muted grey */
+.tool-wrapper button span,
+.tool-wrapper .btn-primary span,
+.tool-wrapper .btn-secondary span,
+.tool-wrapper .sig-process-btn span,
+.tool-wrapper .sig-process-btn i,
+.tool-wrapper .sig-type-btn span,
+.tool-wrapper .sig-type-btn i {
+  color: inherit;
 }
 .tool-wrapper h1,
 .tool-wrapper h2,
@@ -3565,6 +3683,68 @@ html[data-theme="dark"] .nt-tool .nt-seg .op-btn.active * {
 .tool-wrapper label,
 .tool-wrapper strong {
   color: var(--ink);
+}
+
+/* HMAC Digital Signature — process CTA always crisp white on colored fill */
+.tool-wrapper #process-sig-btn.sig-process-btn.is-sign {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #ef4444 !important;
+}
+.tool-wrapper #process-sig-btn.sig-process-btn.is-verify {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #6366f1 !important;
+}
+.tool-wrapper #process-sig-btn.sig-process-btn,
+.tool-wrapper #process-sig-btn.sig-process-btn i,
+.tool-wrapper #process-sig-btn.sig-process-btn span,
+.tool-wrapper #process-sig-btn.sig-process-btn .sig-process-label {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-sign {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn.is-verify {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn i,
+html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn span,
+html[data-theme="dark"] .tool-wrapper #process-sig-btn.sig-process-btn .sig-process-label {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* HMAC Text/File type toggle */
+.tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn {
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #0a0a0a !important;
+}
+.tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn i,
+.tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn {
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+  -webkit-text-fill-color: #0a0a0a !important;
+  border-color: #ffffff !important;
+}
+html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn i,
+html[data-theme="dark"] .tool-wrapper .sig-type-toggle input[type="radio"]:checked + .sig-type-btn span {
+  color: #0a0a0a !important;
+  -webkit-text-fill-color: #0a0a0a !important;
 }
 
 /* Inputs always theme-aware (override hardcoded #202225 etc.) */

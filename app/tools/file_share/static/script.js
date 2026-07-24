@@ -34,6 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const allowedEmail = allowedEmailInput.value;
 
             progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
+            // Keep success panel hidden until upload finishes
+            resultArea.classList.add('is-hidden');
+            resultArea.classList.remove('is-visible');
+            resultArea.hidden = true;
+            resultArea.setAttribute('aria-hidden', 'true');
+            resultArea.style.display = 'none';
+            shareLinkInput.value = '';
             uploadBtn.disabled = true;
 
             try {
@@ -79,6 +87,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const link = `${window.location.origin}/file-share/download/${data.file_id}#${keyString}`;
                 
                 shareLinkInput.value = link;
+                resultArea.classList.remove('is-hidden');
+                resultArea.classList.add('is-visible');
+                resultArea.hidden = false;
+                resultArea.removeAttribute('aria-hidden');
                 resultArea.style.display = 'flex';
                 progressBar.style.width = '100%';
                 statusText.textContent = "Upload Complete!";
@@ -86,6 +98,11 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 alert("Error: " + error.message);
                 progressContainer.style.display = 'none';
+                resultArea.classList.add('is-hidden');
+                resultArea.classList.remove('is-visible');
+                resultArea.hidden = true;
+                resultArea.setAttribute('aria-hidden', 'true');
+                resultArea.style.display = 'none';
             } finally {
                 uploadBtn.disabled = false;
             }
