@@ -1,167 +1,664 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>System Maintenance | CyberSuite</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0a0a0a">
+
+    {# Match app theme preference (light / dark / auto) #}
+    <script>
+        (function () {
+            try {
+                var mode = localStorage.getItem('cs_theme_mode');
+                var t = localStorage.getItem('theme') || 'dark';
+                if (mode === 'auto') {
+                    t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                } else if (mode === 'light' || mode === 'dark') {
+                    t = mode;
+                } else if (t !== 'light' && t !== 'dark') {
+                    t = 'dark';
+                }
+                document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-theme-mode', mode || t);
+                var amb = localStorage.getItem('cs_ambient_bg');
+                if (amb !== 'off' && amb !== 'on') amb = 'on';
+                document.documentElement.setAttribute('data-ambient', amb);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-ambient', 'on');
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+
     <style>
-    
-    
-    * {
-    -webkit-tap-highlight-color: transparent;
-}
-        /* Force dark theme basics */
-        body {
-            margin: 0; padding: 0;
-            background-color: #000000; /* Pure black backing */
+        :root {
+            --mnt-radius: 20px;
+            --mnt-radius-sm: 12px;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            height: 100%;
+        }
+
+        body.mnt-body {
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--canvas, #0a0a0a) !important;
+            color: var(--ink, #ffffff);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        /* Ambient grid (same language as auth) */
+        body.mnt-body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: radial-gradient(
+                circle at center,
+                rgba(255, 255, 255, 0.055) 1px,
+                transparent 1.15px
+            );
+            background-size: 22px 22px;
+            -webkit-mask-image: radial-gradient(ellipse 100% 90% at 50% 42%, #000 12%, transparent 100%);
+            mask-image: radial-gradient(ellipse 100% 90% at 50% 42%, #000 12%, transparent 100%);
+            opacity: 1;
+        }
+        html[data-theme="light"] body.mnt-body::before {
+            background-image: radial-gradient(
+                circle at center,
+                rgba(9, 9, 11, 0.07) 1px,
+                transparent 1.15px
+            );
+        }
+        html[data-ambient="off"] body.mnt-body::before {
+            opacity: 0;
+        }
+
+        /* Soft glow orbs */
+        .mnt-glow {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(80px);
+            opacity: 0.45;
+        }
+        .mnt-glow--a {
+            width: 380px;
+            height: 380px;
+            top: -120px;
+            left: -80px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.08), transparent 70%);
+        }
+        .mnt-glow--b {
+            width: 420px;
+            height: 420px;
+            bottom: -160px;
+            right: -100px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.06), transparent 70%);
+        }
+        html[data-theme="light"] .mnt-glow--a {
+            background: radial-gradient(circle, rgba(9, 9, 11, 0.06), transparent 70%);
+        }
+        html[data-theme="light"] .mnt-glow--b {
+            background: radial-gradient(circle, rgba(9, 9, 11, 0.05), transparent 70%);
+        }
+
+        .mnt-float {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .mnt-icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            border: 1px solid var(--hairline, #262626);
+            background: var(--canvas-elevated, #111111);
+            color: var(--ink, #fff);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.25));
+            padding: 0;
+            transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        }
+        .mnt-icon-btn:hover {
+            background: var(--accent-muted, rgba(255,255,255,0.1));
+            transform: translateY(-1px);
+        }
+        .mnt-icon-btn:active {
+            transform: scale(0.96);
+        }
+
+        .mnt-shell {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 1.25rem 2rem;
+            box-sizing: border-box;
+        }
+
+        .mnt-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            margin-bottom: 1.75rem;
+            color: var(--ink, #fff);
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: -0.02em;
+            text-decoration: none;
+            opacity: 0.92;
+        }
+        .mnt-brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--ink, #fff);
+            color: var(--on-primary, #0a0a0a);
+            font-size: 0.95rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        }
+        html[data-theme="dark"] .mnt-brand-mark {
+            background: #ffffff;
+            color: #0a0a0a;
+        }
+        html[data-theme="light"] .mnt-brand-mark {
+            background: #09090b;
             color: #ffffff;
-            font-family: 'Inter', sans-serif;
-            height: 100vh;
+        }
+
+        .mnt-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--canvas-card, #111111);
+            border: 1px solid var(--hairline, #262626);
+            border-radius: var(--mnt-radius);
+            box-shadow: var(--shadow-lg, 0 20px 48px rgba(0, 0, 0, 0.45));
+            padding: 2.25rem 1.85rem 1.75rem;
+            text-align: center;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+        }
+        .mnt-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                var(--ink, #fff) 50%,
+                transparent 100%
+            );
+            opacity: 0.55;
+        }
+        html[data-theme="light"] .mnt-card {
+            background: #ffffff;
+            border-color: #e4e4e7;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+        }
+
+        .mnt-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            border: 1px solid var(--hairline, #262626);
+            background: var(--canvas-soft, #171717);
+            color: var(--body, #a3a3a3);
+            font-size: 0.72rem;
+            font-weight: 650;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 1.35rem;
+        }
+        .mnt-badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+            animation: mnt-pulse 1.6s ease-in-out infinite;
+        }
+        @keyframes mnt-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.55; transform: scale(0.88); }
+        }
+
+        .mnt-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 1.25rem;
+            border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
+            background: var(--canvas-soft, #171717);
+            border: 1px solid var(--hairline, #262626);
+            color: var(--ink, #fff);
+            font-size: 1.75rem;
+            box-shadow: var(--shadow-sm);
+        }
+        html[data-theme="light"] .mnt-icon {
+            background: #f4f4f5;
+            border-color: #e4e4e7;
+        }
+
+        .mnt-card h1 {
+            margin: 0 0 0.65rem;
+            font-size: clamp(1.55rem, 4vw, 1.85rem);
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            color: var(--ink, #fff) !important;
+            line-height: 1.2;
+            -webkit-text-fill-color: var(--ink, #fff);
+            background: none;
+        }
+
+        .mnt-card > p.mnt-lead {
+            margin: 0 0 1.5rem;
+            color: var(--body, #a3a3a3) !important;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            font-weight: 450;
+        }
+
+        .mnt-progress {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: var(--canvas-soft, #171717);
+            border: 1px solid var(--hairline, #262626);
             overflow: hidden;
-        }
-
-        /* Glass Card */
-        .maintenance-card {
-            background: rgba(10, 10, 10, 0.6); /* Very dark, transparent */
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 60px 40px;
-            border-radius: 24px;
-            text-align: center;
-            max-width: 480px;
-            width: 90%;
-            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5); /* Deep shadow */
-            position: relative;
-            z-index: 10;
-        }
-
-        /* Icon with Glow */
-        .icon-box {
-            width: 80px; height: 80px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 30px auto;
-            color: #818cf8; /* Electric Purple/Blue */
-            font-size: 2.5rem;
-            box-shadow: 0 0 30px rgba(129, 140, 248, 0.2);
-            animation: pulse-glow 3s infinite;
-        }
-
-        @keyframes pulse-glow {
-            0% { box-shadow: 0 0 20px rgba(129, 140, 248, 0.1); }
-            50% { box-shadow: 0 0 40px rgba(129, 140, 248, 0.4); }
-            100% { box-shadow: 0 0 20px rgba(129, 140, 248, 0.1); }
-        }
-
-        h1 { 
-            font-size: 2.5rem; font-weight: 800; margin: 0 0 15px 0; 
-            background: linear-gradient(to right, #ffffff, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        p { 
-            color: #94a3b8; font-size: 1.05rem; line-height: 1.6; margin-bottom: 35px; 
-        }
-
-        /* Shimmer Loading Bar */
-        .status-bar {
-            width: 100%; height: 6px; background: rgba(255, 255, 255, 0.1);
-            border-radius: 3px; overflow: hidden; margin-bottom: 30px;
+            margin-bottom: 1.35rem;
             position: relative;
         }
-        
-        .shimmer {
-            width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, #818cf8, transparent);
-            transform: translateX(-100%);
-            animation: shimmer 2s infinite;
+        .mnt-progress-bar {
+            position: absolute;
+            inset: 0;
+            width: 42%;
+            border-radius: inherit;
+            background: var(--ink, #fff);
+            animation: mnt-slide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        html[data-theme="dark"] .mnt-progress-bar {
+            background: linear-gradient(90deg, #525252, #ffffff, #525252);
+        }
+        html[data-theme="light"] .mnt-progress-bar {
+            background: linear-gradient(90deg, #a1a1aa, #09090b, #a1a1aa);
+        }
+        @keyframes mnt-slide {
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(280%); }
         }
 
-        @keyframes shimmer {
-            100% { transform: translateX(100%); }
+        .mnt-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .mnt-meta-item {
+            padding: 0.75rem 0.85rem;
+            border-radius: var(--mnt-radius-sm);
+            border: 1px solid var(--hairline, #262626);
+            background: var(--canvas-soft, #171717);
+        }
+        html[data-theme="light"] .mnt-meta-item {
+            background: #f4f4f5;
+            border-color: #e4e4e7;
+        }
+        .mnt-meta-label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 650;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--mute, #737373) !important;
+            margin-bottom: 0.25rem;
+        }
+        .mnt-meta-value {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 650;
+            color: var(--ink, #fff) !important;
+            letter-spacing: -0.01em;
         }
 
-        /* Refresh Button */
-        .refresh-btn {
-            background: #ffffff;
-            color: #000000; 
-            padding: 14px 30px; border-radius: 50px;
-            font-weight: 700; cursor: pointer; transition: 0.2s; border: none;
-            display: inline-flex; align-items: center; gap: 10px;
-            font-size: 1rem;
+        .mnt-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
         }
-        .refresh-btn:hover { 
-            background: #e2e8f0; 
-            transform: scale(1.05);
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+
+        .mnt-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            width: 100%;
+            padding: 0.9rem 1.15rem;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: transform 0.15s ease, box-shadow 0.15s, background 0.15s, border-color 0.15s;
+            text-decoration: none;
+            box-sizing: border-box;
         }
-        
-        .contact-info { 
-            margin-top: 30px; font-size: 0.85rem; color: #64748b; 
-            border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 20px;
+        .mnt-btn:active {
+            transform: scale(0.98);
         }
-        
-        
-        /* Mobile Responsiveness */
-        @media (max-width: 600px) {
-            .maintenance-card {
-                padding: 40px 20px; /* Less side padding */
-                width: 85%; /* Slightly narrower to show background */
-                max-width: 100%;
+        .mnt-btn-primary {
+            background: #09090b !important;
+            color: #ffffff !important;
+            border-color: #09090b !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        }
+        .mnt-btn-primary:hover {
+            background: #27272a !important;
+            border-color: #27272a !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+        }
+        html[data-theme="dark"] .mnt-btn-primary {
+            background: #ffffff !important;
+            color: #0a0a0a !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+        html[data-theme="dark"] .mnt-btn-primary:hover {
+            background: #e5e5e5 !important;
+            border-color: #e5e5e5 !important;
+            color: #0a0a0a !important;
+        }
+        .mnt-btn-primary i,
+        .mnt-btn-primary span {
+            color: inherit !important;
+        }
+
+        .mnt-btn-ghost {
+            background: transparent !important;
+            color: var(--ink, #fff) !important;
+            border-color: var(--hairline, #262626) !important;
+        }
+        .mnt-btn-ghost:hover {
+            background: var(--accent-muted, rgba(255,255,255,0.08)) !important;
+            border-color: color-mix(in srgb, var(--ink) 25%, var(--hairline)) !important;
+        }
+
+        .mnt-footer {
+            margin-top: 1.5rem;
+            padding-top: 1.15rem;
+            border-top: 1px solid var(--hairline, #262626);
+            font-size: 0.8rem;
+            color: var(--mute, #737373) !important;
+            line-height: 1.55;
+        }
+        .mnt-footer a {
+            color: var(--ink, #fff) !important;
+            font-weight: 650;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.15s;
+        }
+        .mnt-footer a:hover {
+            border-bottom-color: var(--ink, #fff);
+        }
+        .mnt-auto {
+            margin-top: 0.85rem;
+            font-size: 0.72rem;
+            color: var(--mute, #737373) !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+        }
+        .mnt-auto i {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        .mnt-trust {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.75rem 1.25rem;
+            font-size: 0.75rem;
+            font-weight: 550;
+            color: var(--mute, #737373) !important;
+            letter-spacing: -0.01em;
+        }
+        .mnt-trust span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: inherit !important;
+        }
+        .mnt-trust i {
+            font-size: 0.7rem;
+            opacity: 0.85;
+        }
+
+        @media (max-width: 480px) {
+            .mnt-shell {
+                padding: 1.5rem 1rem 1.5rem;
+                justify-content: flex-start;
+                padding-top: 4.5rem;
             }
-            
-            h1 { font-size: 1.8rem; }
-            p { font-size: 0.95rem; }
-            
-            .icon-box {
-                width: 60px; height: 60px;
-                font-size: 2rem;
-                margin-bottom: 20px;
+            .mnt-card {
+                padding: 1.75rem 1.25rem 1.4rem;
+            }
+            .mnt-meta {
+                grid-template-columns: 1fr;
+            }
+            .mnt-icon {
+                width: 64px;
+                height: 64px;
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .mnt-badge-dot,
+            .mnt-progress-bar {
+                animation: none !important;
+            }
+            .mnt-progress-bar {
+                transform: none;
+                width: 55%;
             }
         }
     </style>
 </head>
-<!-- [THE FIX] Adding 'auth-body' class triggers stars.js to run -->
-<body class="auth-body">
+<body class="mnt-body">
+    <div class="mnt-glow mnt-glow--a" aria-hidden="true"></div>
+    <div class="mnt-glow mnt-glow--b" aria-hidden="true"></div>
 
-    <div class="maintenance-card">
-        <div class="icon-box">
-            <i class="fas fa-rocket"></i>
-        </div>
-        
-        <h1>System Upgrade</h1>
-        <p>CyberSuite is currently undergoing critical security enhancements. Your data remains encrypted and safe.</p>
-
-        <div class="status-bar">
-            <div class="shimmer"></div>
-        </div>
-
-        <button class="refresh-btn" onclick="location.reload()">
-            <i class="fas fa-sync-alt"></i> Check Status
+    <div class="mnt-float">
+        <button type="button" class="mnt-icon-btn" id="mntAmbientBtn" title="Toggle ambient background" aria-label="Toggle ambient background" aria-pressed="true">
+            <i class="fas fa-star" id="mntAmbientIcon"></i>
         </button>
-
-        <div class="contact-info">
-            Expected downtime: &lt; 15 minutes<br>
-            <strong>support@cybersuite.in</strong>
-        </div>
+        <button type="button" class="mnt-icon-btn" id="mntThemeBtn" title="Toggle theme" aria-label="Toggle theme">
+            <i class="fas fa-moon" id="mntThemeIcon"></i>
+        </button>
     </div>
 
-    <!-- Include your Starfield Script -->
-    <script src="{{ url_for('static', filename='js/stars.js') }}"></script>
-    
+    <main class="mnt-shell">
+        <div class="mnt-brand" aria-hidden="true">
+            <span class="mnt-brand-mark"><i class="fas fa-shield-halved"></i></span>
+            <span>CyberSuite</span>
+        </div>
+
+        <article class="mnt-card" role="status" aria-live="polite">
+            <div class="mnt-badge">
+                <span class="mnt-badge-dot" aria-hidden="true"></span>
+                Maintenance mode
+            </div>
+
+            <div class="mnt-icon" aria-hidden="true">
+                <i class="fas fa-wrench"></i>
+            </div>
+
+            <h1>We'll be right back</h1>
+            <p class="mnt-lead">
+                CyberSuite is undergoing a scheduled upgrade. Your data stays encrypted and safe while we improve performance and security.
+            </p>
+
+            <div class="mnt-progress" aria-hidden="true">
+                <div class="mnt-progress-bar"></div>
+            </div>
+
+            <div class="mnt-meta">
+                <div class="mnt-meta-item">
+                    <span class="mnt-meta-label">Status</span>
+                    <span class="mnt-meta-value">Upgrading</span>
+                </div>
+                <div class="mnt-meta-item">
+                    <span class="mnt-meta-label">ETA</span>
+                    <span class="mnt-meta-value">&lt; 15 minutes</span>
+                </div>
+            </div>
+
+            <div class="mnt-actions">
+                <button type="button" class="mnt-btn mnt-btn-primary" onclick="location.reload()">
+                    <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                    <span>Check status</span>
+                </button>
+                <a class="mnt-btn mnt-btn-ghost" href="mailto:support@cybersuite.in">
+                    <i class="fas fa-envelope" aria-hidden="true"></i>
+                    <span>Contact support</span>
+                </a>
+            </div>
+
+            <div class="mnt-footer">
+                Need help right away?<br>
+                <a href="mailto:support@cybersuite.in">support@cybersuite.in</a>
+                <div class="mnt-auto">
+                    <i class="fas fa-clock" aria-hidden="true"></i>
+                    Auto-refresh in <span id="mntCountdown">30</span>s
+                </div>
+            </div>
+        </article>
+
+        <div class="mnt-trust">
+            <span><i class="fas fa-lock" aria-hidden="true"></i> Encrypted data</span>
+            <span><i class="fas fa-shield-halved" aria-hidden="true"></i> Zero downtime loss</span>
+            <span><i class="fas fa-server" aria-hidden="true"></i> Secure host</span>
+        </div>
+    </main>
+
     <script>
-        // Auto-refresh every 30 seconds
-        setTimeout(() => { location.reload(); }, 30000);
+        (function () {
+            var root = document.documentElement;
+            var themeBtn = document.getElementById('mntThemeBtn');
+            var themeIcon = document.getElementById('mntThemeIcon');
+            var ambientBtn = document.getElementById('mntAmbientBtn');
+            var ambientIcon = document.getElementById('mntAmbientIcon');
+            var countdownEl = document.getElementById('mntCountdown');
+            var REFRESH_SEC = 30;
+            var left = REFRESH_SEC;
+
+            function currentTheme() {
+                return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            }
+
+            function syncThemeIcon() {
+                if (!themeIcon) return;
+                themeIcon.className = currentTheme() === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+
+            function syncAmbientIcon() {
+                var on = root.getAttribute('data-ambient') !== 'off';
+                if (ambientBtn) ambientBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                if (ambientIcon) ambientIcon.className = on ? 'fas fa-star' : 'fas fa-star-half-stroke';
+            }
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+                    root.setAttribute('data-theme', next);
+                    root.setAttribute('data-theme-mode', next);
+                    try {
+                        localStorage.setItem('theme', next);
+                        localStorage.setItem('cs_theme_mode', next);
+                    } catch (e) {}
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute('content', next === 'dark' ? '#0a0a0a' : '#f4f4f5');
+                    syncThemeIcon();
+                });
+            }
+
+            if (ambientBtn) {
+                ambientBtn.addEventListener('click', function () {
+                    var on = root.getAttribute('data-ambient') !== 'off';
+                    var next = on ? 'off' : 'on';
+                    root.setAttribute('data-ambient', next);
+                    try { localStorage.setItem('cs_ambient_bg', next); } catch (e) {}
+                    syncAmbientIcon();
+                });
+            }
+
+            syncThemeIcon();
+            syncAmbientIcon();
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', currentTheme() === 'dark' ? '#0a0a0a' : '#f4f4f5');
+
+            // Countdown + auto reload
+            if (countdownEl) {
+                setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) {
+                        location.reload();
+                        return;
+                    }
+                    countdownEl.textContent = String(left);
+                }, 1000);
+            } else {
+                setTimeout(function () { location.reload(); }, REFRESH_SEC * 1000);
+            }
+        })();
     </script>
 </body>
 </html>
