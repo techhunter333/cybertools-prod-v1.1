@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!outputText.value) return;
             const done = function () {
                 const old = copyBtn.innerHTML;
-                copyBtn.textContent = 'Copied!';
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>Copied!</span>';
                 setTimeout(function () { copyBtn.innerHTML = old; }, 2000);
             };
             if (navigator.clipboard && navigator.clipboard.writeText) {

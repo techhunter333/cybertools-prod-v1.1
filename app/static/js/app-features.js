@@ -715,7 +715,24 @@
     el.hidden = false;
     el.removeAttribute("hidden");
     el.setAttribute("aria-hidden", "false");
+    // Lock page scroll (mobile: prevent background peek + dual scroll)
+    try {
+      if (!document.body.dataset.csHelpScrollY) {
+        document.body.dataset.csHelpScrollY = String(
+          window.scrollY || window.pageYOffset || 0
+        );
+      }
+    } catch (e) {}
+    document.documentElement.classList.add("cs-help-open");
     document.body.classList.add("cs-help-open");
+    try {
+      var y = parseInt(document.body.dataset.csHelpScrollY || "0", 10) || 0;
+      document.body.style.position = "fixed";
+      document.body.style.top = "-" + y + "px";
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+      document.body.style.width = "100%";
+    } catch (e2) {}
   }
 
   function closeToolHelp() {
@@ -725,7 +742,18 @@
       el.setAttribute("hidden", "");
       el.setAttribute("aria-hidden", "true");
     }
+    document.documentElement.classList.remove("cs-help-open");
     document.body.classList.remove("cs-help-open");
+    try {
+      var y = parseInt(document.body.dataset.csHelpScrollY || "0", 10) || 0;
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.left = "";
+      document.body.style.right = "";
+      document.body.style.width = "";
+      delete document.body.dataset.csHelpScrollY;
+      window.scrollTo(0, y);
+    } catch (e3) {}
   }
 
   function injectPrivacyBadge() {

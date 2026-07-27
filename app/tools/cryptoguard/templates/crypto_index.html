@@ -46,12 +46,14 @@
             </form>
 
             <!-- Output Area -->
-            <div id="output-area" style="display: none; margin-top: 40px;">
-                <label id="output-label" style="font-weight: 600; margin-bottom: 10px; display: block;">Processed Output</label>
-                <textarea id="output-text" rows="6" class="form-control styled-textarea" readonly></textarea>
-                <button type="button" id="copy-btn" class="btn-secondary copy-output-btn">
-                    <i class="fas fa-copy"></i>
-                </button>
+            <div id="output-area" class="cg-output-area" style="display: none;">
+                <div class="cg-output-head">
+                    <label id="output-label" class="cg-output-label">Processed Output</label>
+                    <button type="button" id="copy-btn" class="btn-secondary copy-output-btn" style="display: none;">
+                        <i class="fas fa-copy"></i> <span>Copy</span>
+                    </button>
+                </div>
+                <textarea id="output-text" rows="6" class="form-control styled-textarea cg-output-text" readonly></textarea>
             </div>
         </div>
     </div>
@@ -138,18 +140,57 @@
             box-shadow: 0 10px 24px rgba(99, 95, 199, 0.4);
         }
 
-        /* Copy button in output */
+        /* Output + copy — no float (was overflowing the card) */
+        .cg-output-area {
+            margin-top: 1.75rem;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            clear: both;
+            overflow: hidden;
+        }
+        .cg-output-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.65rem;
+            flex-wrap: wrap;
+        }
+        .cg-output-label {
+            font-weight: 600;
+            margin: 0;
+            flex: 1 1 auto;
+            min-width: 0;
+            color: var(--text-main);
+        }
+        .cg-output-text {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            display: block;
+        }
         .copy-output-btn {
-            margin-top: 12px;
-            padding: 10px 20px;
+            margin: 0 !important;
+            float: none !important;
+            flex: 0 0 auto;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.9rem !important;
+            width: auto !important;
+            max-width: 100%;
             background: transparent;
             color: var(--text-main);
-            border: 2px solid var(--border);
+            border: 1.5px solid var(--border);
             border-radius: 10px;
             font-weight: 600;
+            font-size: 0.875rem;
             cursor: pointer;
             transition: all 0.2s;
-            float: right;
+            white-space: nowrap;
+            box-sizing: border-box;
         }
 
         .copy-output-btn:hover {
@@ -162,6 +203,16 @@
         .form-group label {
             color: var(--text-main);
             display: block;
+        }
+
+        @media (max-width: 520px) {
+            .cg-output-head {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .copy-output-btn {
+                width: 100% !important;
+            }
         }
     </style>
 {% endblock %}

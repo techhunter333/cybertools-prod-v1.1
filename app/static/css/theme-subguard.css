@@ -2128,29 +2128,42 @@ body.auth-body .public-content {
   align-items: center;
   gap: 0.45rem;
 }
+/*
+ * Always high-contrast chips: white surface + dark icons.
+ * Must stay readable over black brand half AND light form half (desktop split + mobile).
+ */
+.auth-float-actions .auth-theme-btn,
 .auth-theme-btn {
   position: static;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--canvas-elevated);
-  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  background: #ffffff !important;
+  color: #09090b !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
   padding: 0;
+  opacity: 1 !important;
+  -webkit-tap-highlight-color: transparent;
 }
+.auth-float-actions .auth-theme-btn:hover,
 .auth-theme-btn:hover {
-  background: var(--accent-muted);
+  background: #f4f4f5 !important;
+  color: #09090b !important;
+  opacity: 1 !important;
 }
+.auth-float-actions .auth-theme-btn i,
 .auth-theme-btn i {
   font-size: 0.95rem;
+  color: #09090b !important;
 }
+.auth-float-actions .auth-theme-btn[aria-pressed="false"],
 .auth-theme-btn[aria-pressed="false"] {
-  opacity: 0.7;
+  opacity: 1 !important;
 }
 
 .auth-shell {
