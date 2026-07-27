@@ -836,7 +836,7 @@ html, body {
   }
 
   /* ---- Auth ---- */
-  /* Toggles sit on form half only (brand is hidden on mobile) */
+  /* Icon-only toggles on form half — no tray overlay */
   .auth-float-actions,
   body.auth-body .auth-float-actions,
   .auth-panel-form .auth-float-actions {
@@ -845,11 +845,10 @@ html, body {
     right: 0.65rem !important;
     left: auto !important;
     z-index: 50 !important;
-    background: #ffffff !important;
-    background-color: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.14) !important;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4) !important;
-    color-scheme: light !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
   }
   body.auth-body .auth-float-actions .auth-theme-btn,
   body.auth-body .auth-float-actions button.auth-theme-btn,
@@ -859,22 +858,22 @@ html, body {
     position: static !important;
     top: auto !important;
     right: auto !important;
-    background: #f4f4f5 !important;
-    background-color: #f4f4f5 !important;
-    border: 1px solid #d4d4d8 !important;
-    color: #09090b !important;
-    -webkit-text-fill-color: #09090b !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     opacity: 1 !important;
     filter: none !important;
   }
-  body.auth-body .auth-float-actions .auth-theme-btn i,
-  body.auth-body .auth-float-actions .auth-theme-btn .fas,
-  body.auth-body .auth-float-actions .auth-theme-btn .far,
-  html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn i,
-  html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn i {
+  html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn,
+  html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn i {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn,
+  html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn i {
     color: #09090b !important;
     -webkit-text-fill-color: #09090b !important;
-    opacity: 1 !important;
   }
   body.auth-body .auth-submit.btn-primary {
     opacity: 1 !important;

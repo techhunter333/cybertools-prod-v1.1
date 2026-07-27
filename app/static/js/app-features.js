@@ -149,10 +149,11 @@
       var icon = document.getElementById(id);
       if (icon) {
         icon.className = cls;
-        // Keep auth chip icon black after className wipe
+        // Keep auth icon readable after className wipe (theme-aware)
         if (id === "theme-toggle-icon" && document.body.classList.contains("auth-body")) {
-          icon.style.setProperty("color", "#09090b", "important");
-          icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+          var inkT = document.documentElement.getAttribute("data-theme") === "dark" ? "#ffffff" : "#09090b";
+          icon.style.setProperty("color", inkT, "important");
+          icon.style.setProperty("-webkit-text-fill-color", inkT, "important");
         }
       }
     });
@@ -217,8 +218,9 @@
       // filled star = on; half-stroke when off (solid FA — always visible)
       icon.className = on ? "fas fa-star" : "fas fa-star-half-stroke";
       if (document.body.classList.contains("auth-body")) {
-        icon.style.setProperty("color", "#09090b", "important");
-        icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+        var inkA = document.documentElement.getAttribute("data-theme") === "dark" ? "#ffffff" : "#09090b";
+        icon.style.setProperty("color", inkA, "important");
+        icon.style.setProperty("-webkit-text-fill-color", inkA, "important");
       }
     }
   }
@@ -830,24 +832,28 @@
     } catch (e3) {}
   }
 
-  /* Force auth ambient/theme chips to stay light+black (never theme tokens) */
+  /* Auth toggles: no tray/chip overlay — icon color follows form theme */
   function paintAuthToggleContrast() {
     if (!document.body.classList.contains("auth-body")) return;
+    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    var ink = isDark ? "#ffffff" : "#09090b";
     var tray = document.getElementById("authFloatActions") || document.querySelector(".auth-float-actions");
     if (tray) {
-      tray.style.setProperty("background", "#ffffff", "important");
-      tray.style.setProperty("background-color", "#ffffff", "important");
-      tray.style.setProperty("border", "1px solid rgba(0,0,0,0.14)", "important");
+      tray.style.setProperty("background", "transparent", "important");
+      tray.style.setProperty("background-color", "transparent", "important");
+      tray.style.setProperty("border", "none", "important");
+      tray.style.setProperty("box-shadow", "none", "important");
     }
     document.querySelectorAll(".auth-float-actions .auth-theme-btn").forEach(function (btn) {
-      btn.style.setProperty("background", "#f4f4f5", "important");
-      btn.style.setProperty("background-color", "#f4f4f5", "important");
-      btn.style.setProperty("color", "#09090b", "important");
-      btn.style.setProperty("border", "1px solid #d4d4d8", "important");
+      btn.style.setProperty("background", "transparent", "important");
+      btn.style.setProperty("background-color", "transparent", "important");
+      btn.style.setProperty("border", "none", "important");
+      btn.style.setProperty("box-shadow", "none", "important");
+      btn.style.setProperty("color", ink, "important");
       var icon = btn.querySelector("i");
       if (icon) {
-        icon.style.setProperty("color", "#09090b", "important");
-        icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+        icon.style.setProperty("color", ink, "important");
+        icon.style.setProperty("-webkit-text-fill-color", ink, "important");
       }
     });
   }
