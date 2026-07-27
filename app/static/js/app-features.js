@@ -712,6 +712,10 @@
           .join("") +
         "</ul>";
     }
+    // Always mount drawer on <body> so it is not clipped by app overflow containers
+    if (el.parentNode !== document.body) {
+      document.body.appendChild(el);
+    }
     el.hidden = false;
     el.removeAttribute("hidden");
     el.setAttribute("aria-hidden", "false");
@@ -719,7 +723,7 @@
     try {
       if (!document.body.dataset.csHelpScrollY) {
         document.body.dataset.csHelpScrollY = String(
-          window.scrollY || window.pageYOffset || 0
+          window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0
         );
       }
     } catch (e) {}
@@ -732,7 +736,31 @@
       document.body.style.left = "0";
       document.body.style.right = "0";
       document.body.style.width = "100%";
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
     } catch (e2) {}
+    // Block touchmove on page; allow only inside help body
+    if (!window.__csHelpTouchLock) {
+      window.__csHelpTouchLock = function (ev) {
+        if (!document.body.classList.contains("cs-help-open")) return;
+        var t = ev.target;
+        var bodyEl = document.getElementById("csHelpBody");
+        if (bodyEl && (t === bodyEl || bodyEl.contains(t))) {
+          // Allow vertical scroll only inside help body
+          return;
+        }
+        // Footer/header/backdrop: prevent page behind from scrolling
+        if (ev.cancelable) ev.preventDefault();
+      };
+      document.addEventListener("touchmove", window.__csHelpTouchLock, {
+        passive: false,
+        capture: true,
+      });
+    }
+    // Reset help body scroll to top
+    try {
+      if (body) body.scrollTop = 0;
+    } catch (e4) {}
   }
 
   function closeToolHelp() {
@@ -751,6 +779,8 @@
       document.body.style.left = "";
       document.body.style.right = "";
       document.body.style.width = "";
+      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
       delete document.body.dataset.csHelpScrollY;
       window.scrollTo(0, y);
     } catch (e3) {}

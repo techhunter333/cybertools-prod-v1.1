@@ -2121,48 +2121,66 @@ body.auth-body .public-content {
 
 .auth-float-actions {
   position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 50;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  z-index: 10060 !important; /* above brand panel + ambient layer */
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0;
+  /* Light pill tray — always readable over black brand OR dark canvas */
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.6) inset !important;
 }
 /*
- * Always high-contrast chips: white surface + dark icons.
- * Must stay readable over black brand half AND light form half (desktop split + mobile).
+ * Buttons inside the light tray: dark icons on light/grey chips.
+ * Never inherit --ink white or dark-theme black surfaces.
  */
-.auth-float-actions .auth-theme-btn,
-.auth-theme-btn {
-  position: static;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
-  background: #ffffff !important;
+html body.auth-body .auth-float-actions .auth-theme-btn,
+html body.auth-body .auth-float-actions button.auth-theme-btn,
+html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn,
+html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn,
+html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn,
+html[data-ambient="on"] body.auth-body .auth-float-actions .auth-theme-btn {
+  position: static !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
   color: #09090b !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
-  padding: 0;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
   opacity: 1 !important;
   -webkit-tap-highlight-color: transparent;
 }
-.auth-float-actions .auth-theme-btn:hover,
-.auth-theme-btn:hover {
+html body.auth-body .auth-float-actions .auth-theme-btn:hover,
+html body.auth-body .auth-float-actions .auth-theme-btn:focus-visible {
   background: #f4f4f5 !important;
   color: #09090b !important;
   opacity: 1 !important;
 }
-.auth-float-actions .auth-theme-btn i,
-.auth-theme-btn i {
-  font-size: 0.95rem;
+html body.auth-body .auth-float-actions .auth-theme-btn i,
+html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn i,
+html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn i {
+  font-size: 0.95rem !important;
   color: #09090b !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #09090b !important;
 }
-.auth-float-actions .auth-theme-btn[aria-pressed="false"],
-.auth-theme-btn[aria-pressed="false"] {
+html body.auth-body .auth-float-actions .auth-theme-btn[aria-pressed="false"],
+html body.auth-body .auth-float-actions .auth-theme-btn[aria-pressed="true"] {
   opacity: 1 !important;
 }
 
