@@ -2120,40 +2120,56 @@ body.auth-body .public-content {
 }
 
 .auth-float-actions {
-  position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top, 0px));
-  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  position: fixed !important;
+  top: max(0.75rem, env(safe-area-inset-top, 0px)) !important;
+  right: max(0.75rem, env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  bottom: auto !important;
   z-index: 10060 !important; /* above brand panel + ambient layer */
-  display: flex;
-  align-items: center;
-  gap: 0;
-  /* Light pill tray — always readable over black brand OR dark canvas */
-  padding: 0.35rem;
-  border-radius: 999px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.2rem !important;
+  /* Always-light pill — readable over black brand AND pure black canvas (ambient off) */
+  padding: 0.3rem !important;
+  border-radius: 999px !important;
   background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  background-color: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
   box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.6) inset !important;
+    0 10px 32px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.85) inset !important;
+  isolation: isolate;
+  color-scheme: light;
 }
 /*
- * Buttons inside the light tray: dark icons on light/grey chips.
- * Never inherit --ink white or dark-theme black surfaces.
+ * Theme / ambient chips: solid light grey + pure black icons.
+ * Transparent chips vanish on black brand ("Security tools. Privacy first.")
+ * when ambient is off or light theme still uses the black left panel.
  */
 html body.auth-body .auth-float-actions .auth-theme-btn,
 html body.auth-body .auth-float-actions button.auth-theme-btn,
 html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn,
 html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn,
 html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn,
-html[data-ambient="on"] body.auth-body .auth-float-actions .auth-theme-btn {
+html[data-ambient="on"] body.auth-body .auth-float-actions .auth-theme-btn,
+html[data-theme="dark"][data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn,
+html[data-theme="light"][data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn {
   position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
   width: 40px !important;
   height: 40px !important;
   min-width: 40px !important;
   min-height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
   border-radius: 999px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
+  border: 1px solid #d4d4d8 !important;
+  /* Solid chip — never transparent black-on-black */
+  background: #f4f4f5 !important;
+  background-color: #f4f4f5 !important;
   color: #09090b !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -2163,25 +2179,70 @@ html[data-ambient="on"] body.auth-body .auth-float-actions .auth-theme-btn {
   padding: 0 !important;
   margin: 0 !important;
   opacity: 1 !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
   -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
 }
 html body.auth-body .auth-float-actions .auth-theme-btn:hover,
-html body.auth-body .auth-float-actions .auth-theme-btn:focus-visible {
-  background: #f4f4f5 !important;
+html body.auth-body .auth-float-actions .auth-theme-btn:focus-visible,
+html body.auth-body .auth-float-actions .auth-theme-btn:active {
+  background: #e4e4e7 !important;
+  background-color: #e4e4e7 !important;
   color: #09090b !important;
   opacity: 1 !important;
+  transform: none !important;
 }
 html body.auth-body .auth-float-actions .auth-theme-btn i,
+html body.auth-body .auth-float-actions .auth-theme-btn .fas,
+html body.auth-body .auth-float-actions .auth-theme-btn .far,
 html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn i,
-html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn i {
+html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn i,
+html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn i {
   font-size: 0.95rem !important;
   color: #09090b !important;
   opacity: 1 !important;
   -webkit-text-fill-color: #09090b !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
 }
 html body.auth-body .auth-float-actions .auth-theme-btn[aria-pressed="false"],
 html body.auth-body .auth-float-actions .auth-theme-btn[aria-pressed="true"] {
   opacity: 1 !important;
+  background: #f4f4f5 !important;
+  color: #09090b !important;
+}
+
+/* Auth primary CTA — never black-on-black in either theme */
+body.auth-body .auth-submit.btn-primary,
+body.auth-body button.auth-submit.btn-primary {
+  background: #09090b !important;
+  background-color: #09090b !important;
+  color: #ffffff !important;
+  border: 1px solid #09090b !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+body.auth-body .auth-submit.btn-primary i,
+body.auth-body button.auth-submit.btn-primary i {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-theme="dark"] body.auth-body .auth-submit.btn-primary,
+html[data-theme="dark"] body.auth-body button.auth-submit.btn-primary {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  border: 1px solid #ffffff !important;
+  -webkit-text-fill-color: #09090b !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-theme="dark"] body.auth-body .auth-submit.btn-primary i,
+html[data-theme="dark"] body.auth-body button.auth-submit.btn-primary i {
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
 }
 
 .auth-shell {
@@ -2727,10 +2788,7 @@ html[data-theme="dark"] .auth-card {
     max-width: 420px;
     margin: 0 auto;
   }
-  .auth-theme-btn {
-    top: 0.85rem;
-    right: 0.85rem;
-  }
+  /* legacy absolute offsets removed — chips live inside .auth-float-actions flex tray */
   /* legacy mobile */
   .split-brand {
     display: none;

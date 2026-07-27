@@ -439,18 +439,23 @@ body.cs-palette-open {
   right: 0 !important;
   bottom: 0 !important;
   left: 0 !important;
-  z-index: 100050 !important;
+  z-index: 2147483000 !important;
   display: flex;
   justify-content: flex-end;
   width: 100% !important;
+  width: 100vw !important;
   height: 100% !important;
   height: 100dvh !important;
-  max-height: 100dvh !important;
+  min-height: 100% !important;
+  min-height: -webkit-fill-available !important;
+  max-height: none !important;
   margin: 0 !important;
   padding: 0 !important;
   overscroll-behavior: none !important;
   touch-action: none;
   background: #0a0a0a; /* solid underlay — no tool page bleed */
+  transform: none !important;
+  will-change: auto;
 }
 html[data-theme="light"] .cs-help-drawer {
   background: #f4f4f5;
@@ -625,46 +630,78 @@ body.cs-help-open {
   overflow: hidden !important;
   overscroll-behavior: none !important;
   touch-action: none !important;
-  height: 100% !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
+  /* Do NOT position:fixed the body — that breaks fixed overlays on iOS
+     and lets the tool page peek under the help sheet footer. */
   width: 100% !important;
-  position: relative;
+  height: auto !important;
+  max-height: none !important;
+  /* Same solid under the sheet if anything still peeks */
+  background: var(--canvas-elevated, #111) !important;
+  background-color: var(--canvas-elevated, #111) !important;
 }
-/* App chrome often scrolls inside these — lock them too */
+/* Hide + freeze the whole app shell so it cannot paint or scroll under help */
 html.cs-help-open .app-container,
+html.cs-help-open .public-shell,
 html.cs-help-open .scroll-container,
 html.cs-help-open .main-content,
 html.cs-help-open .content-wrapper,
 html.cs-help-open .tool-page-layout,
 html.cs-help-open .tool-page-center,
 html.cs-help-open .tool-wrapper,
+html.cs-help-open .main-footer,
+html.cs-help-open .top-bar,
+html.cs-help-open .sidebar,
 body.cs-help-open .app-container,
+body.cs-help-open .public-shell,
 body.cs-help-open .scroll-container,
 body.cs-help-open .main-content,
 body.cs-help-open .content-wrapper,
 body.cs-help-open .tool-page-layout,
 body.cs-help-open .tool-page-center,
-body.cs-help-open .tool-wrapper {
+body.cs-help-open .tool-wrapper,
+body.cs-help-open .main-footer,
+body.cs-help-open .top-bar,
+body.cs-help-open .sidebar {
   overflow: hidden !important;
   overscroll-behavior: none !important;
   touch-action: none !important;
-  pointer-events: none !important; /* page cannot receive scroll gestures */
+  pointer-events: none !important;
+  /* Fully conceal tool page so rubber-band never reveals it */
+  visibility: hidden !important;
 }
-/* Help UI itself must still receive touches */
+/* Help UI itself must still receive touches and stay visible */
+html.cs-help-open .cs-help-drawer,
 body.cs-help-open .cs-help-drawer,
+html.cs-help-open .cs-help-drawer *,
 body.cs-help-open .cs-help-drawer * {
   pointer-events: auto !important;
+  visibility: visible !important;
 }
-body.cs-help-open .cs-help-body {
+body.cs-help-open .cs-help-body,
+html.cs-help-open .cs-help-body {
   touch-action: pan-y !important;
-  overscroll-behavior-y: contain !important;
+  overscroll-behavior-y: none !important;
+  overscroll-behavior: none !important;
 }
 @media (max-width: 900px) {
   .cs-help-drawer {
     /* Full-screen solid sheet — no strip of tool page at bottom */
     background: var(--canvas-elevated, #111) !important;
+    background-color: var(--canvas-elevated, #111) !important;
     justify-content: stretch;
+    /* Cover browser chrome / home indicator area */
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+    min-height: 100% !important;
+    min-height: -webkit-fill-available !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    transform: none !important;
   }
   .cs-help-backdrop {
     display: none; /* panel is full-bleed */
@@ -677,12 +714,36 @@ body.cs-help-open .cs-help-body {
     box-shadow: none !important;
     height: 100% !important;
     height: 100dvh !important;
-    max-height: 100dvh !important;
+    min-height: 100% !important;
+    min-height: -webkit-fill-available !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    /* Sticky flex: header + scroll body + pinned footer */
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    transform: none !important;
+  }
+  .cs-help-header {
+    flex: 0 0 auto !important;
+  }
+  .cs-help-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none !important;
   }
   .cs-help-footer {
-    /* Keep FAQ + Got it pinned to visual bottom */
+    /* Keep FAQ + Got it pinned to visual bottom — never pull up with scroll */
+    flex: 0 0 auto !important;
     flex-shrink: 0 !important;
+    margin-top: auto !important;
+    position: relative !important;
+    bottom: auto !important;
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
+    background: var(--canvas-soft, #171717) !important;
   }
 }
 

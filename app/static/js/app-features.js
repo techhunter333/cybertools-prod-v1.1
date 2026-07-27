@@ -205,8 +205,8 @@
         : "Ambient background is off — click to turn on";
     }
     if (icon) {
-      // filled star = on, outline star = off (FA free)
-      icon.className = on ? "fas fa-star" : "far fa-star";
+      // filled star = on; half-stroke when off (solid FA — always visible)
+      icon.className = on ? "fas fa-star" : "fas fa-star-half-stroke";
     }
   }
 
@@ -712,14 +712,18 @@
           .join("") +
         "</ul>";
     }
-    // Always mount drawer on <body> so it is not clipped by app overflow containers
-    if (el.parentNode !== document.body) {
-      document.body.appendChild(el);
+    // Mount on <html> so drawer is outside body layout (survives body scroll lock quirks)
+    try {
+      if (el.parentNode !== document.documentElement) {
+        document.documentElement.appendChild(el);
+      }
+    } catch (mountErr) {
+      if (el.parentNode !== document.body) document.body.appendChild(el);
     }
     el.hidden = false;
     el.removeAttribute("hidden");
     el.setAttribute("aria-hidden", "false");
-    // Lock page scroll (mobile: prevent background peek + dual scroll)
+    // Remember scroll; do NOT position:fixed body (causes iOS footer gap + page peek)
     try {
       if (!document.body.dataset.csHelpScrollY) {
         document.body.dataset.csHelpScrollY = String(
@@ -730,28 +734,54 @@
     document.documentElement.classList.add("cs-help-open");
     document.body.classList.add("cs-help-open");
     try {
-      var y = parseInt(document.body.dataset.csHelpScrollY || "0", 10) || 0;
-      document.body.style.position = "fixed";
-      document.body.style.top = "-" + y + "px";
-      document.body.style.left = "0";
-      document.body.style.right = "0";
-      document.body.style.width = "100%";
-      document.body.style.overflow = "hidden";
       document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      document.body.style.touchAction = "none";
     } catch (e2) {}
-    // Block touchmove on page; allow only inside help body
+    // Block background scroll; allow help-body scroll only within its range
     if (!window.__csHelpTouchLock) {
+      window.__csHelpTouchStartY = 0;
       window.__csHelpTouchLock = function (ev) {
         if (!document.body.classList.contains("cs-help-open")) return;
         var t = ev.target;
         var bodyEl = document.getElementById("csHelpBody");
-        if (bodyEl && (t === bodyEl || bodyEl.contains(t))) {
-          // Allow vertical scroll only inside help body
+        var inBody = bodyEl && (t === bodyEl || bodyEl.contains(t));
+        if (inBody && bodyEl) {
+          // Stop chain at edges so rubber-band never reveals tool page / lifts footer
+          var scrollTop = bodyEl.scrollTop;
+          var maxScroll = Math.max(0, bodyEl.scrollHeight - bodyEl.clientHeight);
+          var touch = ev.touches && ev.touches[0];
+          var y = touch ? touch.clientY : 0;
+          var lastY =
+            typeof window.__csHelpTouchStartY === "number"
+              ? window.__csHelpTouchStartY
+              : y;
+          var dy = y - lastY;
+          window.__csHelpTouchStartY = y;
+          // No room to scroll, or pulling past top/bottom → block
+          // dy > 0 = finger down = trying to overscroll at top
+          // dy < 0 = finger up = trying to overscroll at bottom
+          if (
+            maxScroll <= 0 ||
+            (scrollTop <= 0 && dy > 0) ||
+            (scrollTop >= maxScroll - 1 && dy < 0)
+          ) {
+            if (ev.cancelable) ev.preventDefault();
+          }
           return;
         }
-        // Footer/header/backdrop: prevent page behind from scrolling
+        // Header / footer / backdrop / anything else: never scroll page behind
         if (ev.cancelable) ev.preventDefault();
       };
+      window.__csHelpTouchStart = function (ev) {
+        if (!document.body.classList.contains("cs-help-open")) return;
+        var touch = ev.touches && ev.touches[0];
+        window.__csHelpTouchStartY = touch ? touch.clientY : 0;
+      };
+      document.addEventListener("touchstart", window.__csHelpTouchStart, {
+        passive: true,
+        capture: true,
+      });
       document.addEventListener("touchmove", window.__csHelpTouchLock, {
         passive: false,
         capture: true,
@@ -774,13 +804,15 @@
     document.body.classList.remove("cs-help-open");
     try {
       var y = parseInt(document.body.dataset.csHelpScrollY || "0", 10) || 0;
+      document.body.style.overflow = "";
+      document.body.style.touchAction = "";
+      document.documentElement.style.overflow = "";
+      // Clear any leftover fixed-lock styles from older builds
       document.body.style.position = "";
       document.body.style.top = "";
       document.body.style.left = "";
       document.body.style.right = "";
       document.body.style.width = "";
-      document.body.style.overflow = "";
-      document.documentElement.style.overflow = "";
       delete document.body.dataset.csHelpScrollY;
       window.scrollTo(0, y);
     } catch (e3) {}

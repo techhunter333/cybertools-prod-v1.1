@@ -836,20 +836,44 @@ html, body {
   }
 
   /* ---- Auth ---- */
-  .auth-float-actions {
+  .auth-float-actions,
+  body.auth-body .auth-float-actions {
     top: max(0.65rem, env(safe-area-inset-top)) !important;
     right: 0.65rem !important;
     z-index: 10060 !important;
-    /* Keep light pill on pure black brand / canvas */
+    /* Solid white tray — must not become black with theme tokens */
     background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.1) !important;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45) !important;
+    background-color: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.14) !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5) !important;
+    color-scheme: light !important;
   }
   body.auth-body .auth-float-actions .auth-theme-btn,
-  body.auth-body .auth-float-actions .auth-theme-btn i {
-    background: transparent !important;
+  body.auth-body .auth-float-actions button.auth-theme-btn,
+  html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn,
+  html[data-theme="light"] body.auth-body .auth-float-actions .auth-theme-btn,
+  html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    background: #f4f4f5 !important;
+    background-color: #f4f4f5 !important;
+    border: 1px solid #d4d4d8 !important;
     color: #09090b !important;
     -webkit-text-fill-color: #09090b !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  body.auth-body .auth-float-actions .auth-theme-btn i,
+  body.auth-body .auth-float-actions .auth-theme-btn .fas,
+  body.auth-body .auth-float-actions .auth-theme-btn .far,
+  html[data-theme="dark"] body.auth-body .auth-float-actions .auth-theme-btn i,
+  html[data-ambient="off"] body.auth-body .auth-float-actions .auth-theme-btn i {
+    color: #09090b !important;
+    -webkit-text-fill-color: #09090b !important;
+    opacity: 1 !important;
+  }
+  body.auth-body .auth-submit.btn-primary {
     opacity: 1 !important;
   }
   .auth-panel-form {
