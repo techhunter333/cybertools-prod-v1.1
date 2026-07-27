@@ -836,16 +836,19 @@ html, body {
   }
 
   /* ---- Auth ---- */
+  /* Toggles sit on form half only (brand is hidden on mobile) */
   .auth-float-actions,
-  body.auth-body .auth-float-actions {
-    top: max(0.65rem, env(safe-area-inset-top)) !important;
+  body.auth-body .auth-float-actions,
+  .auth-panel-form .auth-float-actions {
+    position: absolute !important;
+    top: max(0.55rem, env(safe-area-inset-top)) !important;
     right: 0.65rem !important;
-    z-index: 10060 !important;
-    /* Solid white tray — must not become black with theme tokens */
+    left: auto !important;
+    z-index: 50 !important;
     background: #ffffff !important;
     background-color: #ffffff !important;
     border: 1px solid rgba(0, 0, 0, 0.14) !important;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5) !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4) !important;
     color-scheme: light !important;
   }
   body.auth-body .auth-float-actions .auth-theme-btn,

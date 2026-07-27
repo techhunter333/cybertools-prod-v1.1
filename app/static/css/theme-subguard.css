@@ -2119,24 +2119,32 @@ body.auth-body .public-content {
   justify-content: center;
 }
 
+/*
+ * Ambient + theme toggles live INSIDE .auth-panel-form (the half that follows theme).
+ * Brand half stays always black — never place these controls there (black-on-black in light theme).
+ */
+.auth-panel-form {
+  position: relative !important;
+}
 .auth-float-actions {
-  position: fixed !important;
+  /* Anchored to form half only — not the always-black brand half */
+  position: absolute !important;
   top: max(0.75rem, env(safe-area-inset-top, 0px)) !important;
   right: max(0.75rem, env(safe-area-inset-right, 0px)) !important;
   left: auto !important;
   bottom: auto !important;
-  z-index: 10060 !important; /* above brand panel + ambient layer */
+  z-index: 40 !important;
   display: flex !important;
   align-items: center !important;
-  gap: 0.2rem !important;
-  /* Always-light pill — readable over black brand AND pure black canvas (ambient off) */
+  gap: 0.25rem !important;
+  /* Always-light pill — black icons, works on light OR dark form canvas */
   padding: 0.3rem !important;
   border-radius: 999px !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border: 1px solid rgba(0, 0, 0, 0.12) !important;
   box-shadow:
-    0 10px 32px rgba(0, 0, 0, 0.45),
+    0 10px 32px rgba(0, 0, 0, 0.28),
     0 0 0 1px rgba(255, 255, 255, 0.85) inset !important;
   isolation: isolate;
   color-scheme: light;

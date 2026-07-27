@@ -133,6 +133,7 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0a0a" : "#f4f4f5");
     updateThemeMenuLabel(mode);
+    paintAuthToggleContrast();
   }
 
   function themeIconClass(mode, resolved) {
@@ -146,7 +147,14 @@
     var cls = themeIconClass(mode, resolved);
     ["theme-toggle-icon", "header-theme-icon"].forEach(function (id) {
       var icon = document.getElementById(id);
-      if (icon) icon.className = cls;
+      if (icon) {
+        icon.className = cls;
+        // Keep auth chip icon black after className wipe
+        if (id === "theme-toggle-icon" && document.body.classList.contains("auth-body")) {
+          icon.style.setProperty("color", "#09090b", "important");
+          icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+        }
+      }
     });
     var btn = document.getElementById("headerThemeToggle");
     if (btn) {
@@ -190,6 +198,7 @@
     document.documentElement.setAttribute("data-ambient", val);
     if (persist !== false) storageSet(AMBIENT_KEY, val);
     syncAmbientToggleUI(on);
+    paintAuthToggleContrast();
   }
 
   function syncAmbientToggleUI(on) {
@@ -207,6 +216,10 @@
     if (icon) {
       // filled star = on; half-stroke when off (solid FA — always visible)
       icon.className = on ? "fas fa-star" : "fas fa-star-half-stroke";
+      if (document.body.classList.contains("auth-body")) {
+        icon.style.setProperty("color", "#09090b", "important");
+        icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+      }
     }
   }
 
@@ -649,6 +662,7 @@
     el.id = "cs-tool-help";
     el.className = "cs-help-drawer";
     el.hidden = true;
+    el.setAttribute("aria-hidden", "true");
     el.innerHTML =
       '<div class="cs-help-backdrop" data-help-close="1"></div>' +
       '<aside class="cs-help-panel" role="dialog" aria-modal="true" aria-labelledby="csHelpTitle">' +
@@ -662,9 +676,9 @@
       '<button type="button" class="cs-help-done" data-help-close="1">Got it</button>' +
       "</footer>" +
       "</aside>";
+    // Always outside .app-container so display:none on app cannot hide help
     document.body.appendChild(el);
     el.addEventListener("click", function (e) {
-      // closest: X icon clicks don't hit the button element itself
       if (e.target.closest && e.target.closest('[data-help-close="1"]')) {
         e.preventDefault();
         closeToolHelp();
@@ -712,18 +726,13 @@
           .join("") +
         "</ul>";
     }
-    // Mount on <html> so drawer is outside body layout (survives body scroll lock quirks)
-    try {
-      if (el.parentNode !== document.documentElement) {
-        document.documentElement.appendChild(el);
-      }
-    } catch (mountErr) {
-      if (el.parentNode !== document.body) document.body.appendChild(el);
+    // Keep drawer as direct child of <body>, after app-container
+    if (el.parentNode !== document.body) {
+      document.body.appendChild(el);
     }
     el.hidden = false;
     el.removeAttribute("hidden");
     el.setAttribute("aria-hidden", "false");
-    // Remember scroll; do NOT position:fixed body (causes iOS footer gap + page peek)
     try {
       if (!document.body.dataset.csHelpScrollY) {
         document.body.dataset.csHelpScrollY = String(
@@ -738,16 +747,20 @@
       document.body.style.overflow = "hidden";
       document.body.style.touchAction = "none";
     } catch (e2) {}
-    // Block background scroll; allow help-body scroll only within its range
+    // Hard block page scroll; only help body may pan, and not past edges
     if (!window.__csHelpTouchLock) {
       window.__csHelpTouchStartY = 0;
+      window.__csHelpTouchStart = function (ev) {
+        if (!document.body.classList.contains("cs-help-open")) return;
+        var touch = ev.touches && ev.touches[0];
+        window.__csHelpTouchStartY = touch ? touch.clientY : 0;
+      };
       window.__csHelpTouchLock = function (ev) {
         if (!document.body.classList.contains("cs-help-open")) return;
-        var t = ev.target;
         var bodyEl = document.getElementById("csHelpBody");
+        var t = ev.target;
         var inBody = bodyEl && (t === bodyEl || bodyEl.contains(t));
         if (inBody && bodyEl) {
-          // Stop chain at edges so rubber-band never reveals tool page / lifts footer
           var scrollTop = bodyEl.scrollTop;
           var maxScroll = Math.max(0, bodyEl.scrollHeight - bodyEl.clientHeight);
           var touch = ev.touches && ev.touches[0];
@@ -758,9 +771,6 @@
               : y;
           var dy = y - lastY;
           window.__csHelpTouchStartY = y;
-          // No room to scroll, or pulling past top/bottom → block
-          // dy > 0 = finger down = trying to overscroll at top
-          // dy < 0 = finger up = trying to overscroll at bottom
           if (
             maxScroll <= 0 ||
             (scrollTop <= 0 && dy > 0) ||
@@ -770,13 +780,13 @@
           }
           return;
         }
-        // Header / footer / backdrop / anything else: never scroll page behind
         if (ev.cancelable) ev.preventDefault();
       };
-      window.__csHelpTouchStart = function (ev) {
+      window.__csHelpWheelLock = function (ev) {
         if (!document.body.classList.contains("cs-help-open")) return;
-        var touch = ev.touches && ev.touches[0];
-        window.__csHelpTouchStartY = touch ? touch.clientY : 0;
+        var bodyEl = document.getElementById("csHelpBody");
+        if (bodyEl && bodyEl.contains(ev.target)) return;
+        ev.preventDefault();
       };
       document.addEventListener("touchstart", window.__csHelpTouchStart, {
         passive: true,
@@ -786,8 +796,11 @@
         passive: false,
         capture: true,
       });
+      document.addEventListener("wheel", window.__csHelpWheelLock, {
+        passive: false,
+        capture: true,
+      });
     }
-    // Reset help body scroll to top
     try {
       if (body) body.scrollTop = 0;
     } catch (e4) {}
@@ -807,7 +820,6 @@
       document.body.style.overflow = "";
       document.body.style.touchAction = "";
       document.documentElement.style.overflow = "";
-      // Clear any leftover fixed-lock styles from older builds
       document.body.style.position = "";
       document.body.style.top = "";
       document.body.style.left = "";
@@ -816,6 +828,28 @@
       delete document.body.dataset.csHelpScrollY;
       window.scrollTo(0, y);
     } catch (e3) {}
+  }
+
+  /* Force auth ambient/theme chips to stay light+black (never theme tokens) */
+  function paintAuthToggleContrast() {
+    if (!document.body.classList.contains("auth-body")) return;
+    var tray = document.getElementById("authFloatActions") || document.querySelector(".auth-float-actions");
+    if (tray) {
+      tray.style.setProperty("background", "#ffffff", "important");
+      tray.style.setProperty("background-color", "#ffffff", "important");
+      tray.style.setProperty("border", "1px solid rgba(0,0,0,0.14)", "important");
+    }
+    document.querySelectorAll(".auth-float-actions .auth-theme-btn").forEach(function (btn) {
+      btn.style.setProperty("background", "#f4f4f5", "important");
+      btn.style.setProperty("background-color", "#f4f4f5", "important");
+      btn.style.setProperty("color", "#09090b", "important");
+      btn.style.setProperty("border", "1px solid #d4d4d8", "important");
+      var icon = btn.querySelector("i");
+      if (icon) {
+        icon.style.setProperty("color", "#09090b", "important");
+        icon.style.setProperty("-webkit-text-fill-color", "#09090b", "important");
+      }
+    });
   }
 
   function injectPrivacyBadge() {
@@ -1985,6 +2019,7 @@
     renderSidebarRecent();
     applyFavoriteOrder();
     injectFooterVersion();
+    paintAuthToggleContrast();
 
     // Star / favorite clicks complete checklist
     document.addEventListener(

@@ -44,14 +44,15 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}">
+    {# ?v= busts browser + SW cache after UI fixes #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}?v=7">
     {# Admin CSS only on /admin — saves ~20KB parse on every other page #}
     {% if load_admin_css %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v=7">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}?v=7">
     <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
@@ -416,16 +417,16 @@
     })();
     </script>
     {# Core scripts deferred — HTML paints first; order preserved among deferred files #}
-    <script defer src="{{ url_for('static', filename='js/tools-catalog.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/tools-catalog.js') }}?v=7"></script>
     {# tools-help (~24KB) only on tool pages, not dashboard/docs/auth #}
     {% if load_tools_help %}
-    <script defer src="{{ url_for('static', filename='js/tools-help.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/tools-help.js') }}?v=7"></script>
     {% endif %}
-    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/toasts.js') }}"></script>
-    <script defer src="{{ url_for('static', filename='js/app-features.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}?v=7"></script>
+    <script defer src="{{ url_for('static', filename='js/toasts.js') }}?v=7"></script>
+    <script defer src="{{ url_for('static', filename='js/app-features.js') }}?v=7"></script>
     {% if load_stars_js %}
-    <script defer src="{{ url_for('static', filename='js/stars.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/stars.js') }}?v=7"></script>
     {% endif %}
     <script>
       // Async footer stats — never blocks first paint

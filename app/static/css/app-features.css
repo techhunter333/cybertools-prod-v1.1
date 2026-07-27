@@ -431,83 +431,72 @@ body.cs-palette-open {
   overflow: hidden;
 }
 
-/* Tool help drawer — full-viewport shell so page behind never peeks */
+/*
+ * Tool help = full-screen modal portal (not a slide over a scrollable tool page).
+ * Only .cs-help-body scrolls. Footer is fixed to the bottom of the viewport.
+ */
 .cs-help-drawer {
   position: fixed !important;
   inset: 0 !important;
-  top: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  left: 0 !important;
   z-index: 2147483000 !important;
-  display: flex;
-  justify-content: flex-end;
+  display: block !important;
   width: 100% !important;
-  width: 100vw !important;
   height: 100% !important;
-  height: 100dvh !important;
-  min-height: 100% !important;
-  min-height: -webkit-fill-available !important;
-  max-height: none !important;
   margin: 0 !important;
   padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
   overscroll-behavior: none !important;
-  touch-action: none;
-  background: #0a0a0a; /* solid underlay — no tool page bleed */
+  touch-action: none !important;
+  background: var(--canvas-elevated, #111) !important;
+  background-color: var(--canvas-elevated, #111) !important;
   transform: none !important;
-  will-change: auto;
 }
 html[data-theme="light"] .cs-help-drawer {
-  background: #f4f4f5;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
 }
 .cs-help-drawer[hidden] {
   display: none !important;
 }
 .cs-help-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  touch-action: none;
+  display: none !important; /* panel is always full-bleed shell */
 }
 .cs-help-panel {
-  position: relative;
-  z-index: 1;
-  width: min(400px, 100%);
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
   height: 100% !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  min-height: 0;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   background: var(--canvas-elevated, #111) !important;
-  border-left: 1px solid var(--hairline);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.25);
-  display: flex;
-  flex-direction: column;
-  animation: cs-help-in 0.22s ease-out;
-  overscroll-behavior: none;
-  touch-action: manipulation;
-  box-sizing: border-box;
-  /* Footer sits above home-indicator */
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  box-sizing: border-box !important;
+  /* Room for fixed footer */
+  padding-bottom: 0 !important;
 }
-@keyframes cs-help-in {
-  from {
-    transform: translateX(12px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+html[data-theme="light"] .cs-help-panel {
+  background: #ffffff !important;
 }
 .cs-help-header {
+  flex: 0 0 auto !important;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1.1rem 1.15rem 0.85rem;
+  padding-top: max(1.1rem, env(safe-area-inset-top, 0px));
   border-bottom: 1px solid var(--hairline);
+  background: var(--canvas-elevated, #111) !important;
+}
+html[data-theme="light"] .cs-help-header {
+  background: #ffffff !important;
 }
 .cs-help-kicker {
   margin: 0 0 0.25rem;
@@ -540,14 +529,23 @@ html[data-theme="light"] .cs-help-drawer {
 .cs-help-close:hover {
   background: var(--accent-muted);
 }
+/* ONLY this region scrolls */
 .cs-help-body {
-  flex: 1 1 auto;
-  min-height: 0; /* critical for flex child scroll */
-  overflow-y: auto;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
   padding: 1rem 1.15rem 1.25rem;
-  touch-action: pan-y;
+  /* Extra bottom padding so last tip is not under the fixed footer */
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  touch-action: pan-y !important;
+  background: var(--canvas-elevated, #111) !important;
+}
+html[data-theme="light"] .cs-help-body {
+  background: #ffffff !important;
 }
 .cs-help-summary {
   margin: 0 0 0.85rem;
@@ -591,18 +589,30 @@ html[data-theme="light"] .cs-help-drawer {
 .cs-help-tips li {
   margin-bottom: 0.35rem;
 }
+/* Footer pinned to bottom of the SCREEN — never scrolls with content */
 .cs-help-footer {
-  display: flex;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 5 !important;
+  display: flex !important;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  flex: 0 0 auto !important; /* never shrink / float away */
-  padding: 0.85rem 1.15rem;
-  padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0.85rem 1.15rem !important;
+  padding-bottom: max(0.9rem, env(safe-area-inset-bottom, 0px)) !important;
   border-top: 1px solid var(--hairline);
-  background: var(--canvas-soft) !important;
-  position: relative;
-  z-index: 2;
+  background: var(--canvas-soft, #171717) !important;
+  background-color: var(--canvas-soft, #171717) !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  transform: none !important;
+}
+html[data-theme="light"] .cs-help-footer {
+  background: #f4f4f5 !important;
+  background-color: #f4f4f5 !important;
 }
 .cs-help-faq-link {
   font-size: 0.82rem;
@@ -624,52 +634,20 @@ html[data-theme="light"] .cs-help-drawer {
   font-family: inherit;
   cursor: pointer;
 }
-/* Lock page scroll while help is open (esp. mobile overscroll gap) */
+/* While help is open: freeze + remove tool page from layout so nothing peeks */
 html.cs-help-open,
 body.cs-help-open {
   overflow: hidden !important;
   overscroll-behavior: none !important;
   touch-action: none !important;
-  /* Do NOT position:fixed the body — that breaks fixed overlays on iOS
-     and lets the tool page peek under the help sheet footer. */
+  height: 100% !important;
   width: 100% !important;
-  height: auto !important;
-  max-height: none !important;
-  /* Same solid under the sheet if anything still peeks */
   background: var(--canvas-elevated, #111) !important;
-  background-color: var(--canvas-elevated, #111) !important;
 }
-/* Hide + freeze the whole app shell so it cannot paint or scroll under help */
-html.cs-help-open .app-container,
-html.cs-help-open .public-shell,
-html.cs-help-open .scroll-container,
-html.cs-help-open .main-content,
-html.cs-help-open .content-wrapper,
-html.cs-help-open .tool-page-layout,
-html.cs-help-open .tool-page-center,
-html.cs-help-open .tool-wrapper,
-html.cs-help-open .main-footer,
-html.cs-help-open .top-bar,
-html.cs-help-open .sidebar,
-body.cs-help-open .app-container,
-body.cs-help-open .public-shell,
-body.cs-help-open .scroll-container,
-body.cs-help-open .main-content,
-body.cs-help-open .content-wrapper,
-body.cs-help-open .tool-page-layout,
-body.cs-help-open .tool-page-center,
-body.cs-help-open .tool-wrapper,
-body.cs-help-open .main-footer,
-body.cs-help-open .top-bar,
-body.cs-help-open .sidebar {
-  overflow: hidden !important;
-  overscroll-behavior: none !important;
-  touch-action: none !important;
-  pointer-events: none !important;
-  /* Fully conceal tool page so rubber-band never reveals it */
-  visibility: hidden !important;
+html.cs-help-open body.cs-help-open > .app-container,
+body.cs-help-open > .app-container {
+  display: none !important; /* hard remove — cannot scroll or paint under help */
 }
-/* Help UI itself must still receive touches and stay visible */
 html.cs-help-open .cs-help-drawer,
 body.cs-help-open .cs-help-drawer,
 html.cs-help-open .cs-help-drawer *,
@@ -680,70 +658,25 @@ body.cs-help-open .cs-help-drawer * {
 body.cs-help-open .cs-help-body,
 html.cs-help-open .cs-help-body {
   touch-action: pan-y !important;
-  overscroll-behavior-y: none !important;
   overscroll-behavior: none !important;
 }
-@media (max-width: 900px) {
+@media (min-width: 901px) {
   .cs-help-drawer {
-    /* Full-screen solid sheet — no strip of tool page at bottom */
-    background: var(--canvas-elevated, #111) !important;
-    background-color: var(--canvas-elevated, #111) !important;
-    justify-content: stretch;
-    /* Cover browser chrome / home indicator area */
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    height: 100dvh !important;
-    min-height: 100% !important;
-    min-height: -webkit-fill-available !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    transform: none !important;
+    background: rgba(0, 0, 0, 0.55) !important;
   }
   .cs-help-backdrop {
-    display: none; /* panel is full-bleed */
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    touch-action: none;
   }
   .cs-help-panel {
-    width: 100% !important;
-    max-width: 100% !important;
-    border-left: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    height: 100% !important;
-    height: 100dvh !important;
-    min-height: 100% !important;
-    min-height: -webkit-fill-available !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    /* Sticky flex: header + scroll body + pinned footer */
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    overscroll-behavior: none !important;
-    transform: none !important;
-  }
-  .cs-help-header {
-    flex: 0 0 auto !important;
-  }
-  .cs-help-body {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: none !important;
-  }
-  .cs-help-footer {
-    /* Keep FAQ + Got it pinned to visual bottom — never pull up with scroll */
-    flex: 0 0 auto !important;
-    flex-shrink: 0 !important;
-    margin-top: auto !important;
-    position: relative !important;
-    bottom: auto !important;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
-    background: var(--canvas-soft, #171717) !important;
+    left: auto !important;
+    right: 0 !important;
+    width: min(400px, 100%) !important;
+    border-left: 1px solid var(--hairline) !important;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35) !important;
   }
 }
 
