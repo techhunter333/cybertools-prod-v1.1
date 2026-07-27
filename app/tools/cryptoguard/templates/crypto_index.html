@@ -45,23 +45,22 @@
                 </button>
             </form>
 
-            <!-- Output Area -->
-            <div id="output-area" class="cg-output-area" style="display: none;">
-                <div class="cg-output-head">
-                    <label id="output-label" class="cg-output-label">Processed Output</label>
-                    <button type="button" id="copy-btn" class="btn-secondary copy-output-btn" style="display: none;">
-                        <i class="fas fa-copy"></i> <span>Copy</span>
+            <!-- Output Area: self-contained panel so label/copy never clip card corners -->
+            <div id="output-area" class="cg-output-area" style="display: none;" hidden>
+                <p id="output-label" class="cg-output-label">Processed Output</p>
+                <textarea id="output-text" rows="6" class="form-control styled-textarea cg-output-text" readonly></textarea>
+                <div class="cg-output-actions">
+                    <button type="button" id="copy-btn" class="btn-secondary copy-output-btn cg-copy-btn" style="display: none;" hidden>
+                        <i class="fas fa-copy" aria-hidden="true"></i>
+                        <span>Copy output</span>
                     </button>
                 </div>
-                <textarea id="output-text" rows="6" class="form-control styled-textarea cg-output-text" readonly></textarea>
             </div>
         </div>
     </div>
 
     <!-- Enhanced Premium CSS -->
     <style>
-        /* Main card container already has inline shadow for emphasis */
-
         /* Beautiful toggle switch */
         .operation-selector {
             display: flex;
@@ -101,7 +100,6 @@
             color: var(--text-main);
         }
 
-        /* Input & Textarea Styling */
         .styled-input,
         .styled-textarea {
             border: 1px solid var(--border);
@@ -123,7 +121,6 @@
             color: #aaa;
         }
 
-        /* Full-width primary button */
         .full-width {
             width: 100%;
             padding: 16px;
@@ -140,78 +137,121 @@
             box-shadow: 0 10px 24px rgba(99, 95, 199, 0.4);
         }
 
-        /* Output + copy — no float (was overflowing the card) */
-        .cg-output-area {
-            margin-top: 1.75rem;
-            width: 100%;
-            max-width: 100%;
-            box-sizing: border-box;
-            clear: both;
-            overflow: hidden;
-        }
-        .cg-output-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            margin-bottom: 0.65rem;
-            flex-wrap: wrap;
-        }
-        .cg-output-label {
-            font-weight: 600;
-            margin: 0;
-            flex: 1 1 auto;
-            min-width: 0;
-            color: var(--text-main);
-        }
-        .cg-output-text {
+        /*
+         * Output panel — separate padded block inside the card.
+         * Label on its own row, textarea full width, Copy BELOW (never float/absolute).
+         */
+        .tool-wrapper .cg-output-area,
+        #output-area.cg-output-area {
+            display: none;
+            margin-top: 1.5rem !important;
+            margin-bottom: 0 !important;
+            padding: 1.1rem 1.15rem 1.15rem !important;
             width: 100% !important;
             max-width: 100% !important;
             box-sizing: border-box !important;
-            display: block;
-        }
-        .copy-output-btn {
-            margin: 0 !important;
+            clear: both !important;
+            overflow: visible !important;
+            position: relative !important;
             float: none !important;
-            flex: 0 0 auto;
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            padding: 0.5rem 0.9rem !important;
-            width: auto !important;
-            max-width: 100%;
-            background: transparent;
-            color: var(--text-main);
-            border: 1.5px solid var(--border);
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.875rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            white-space: nowrap;
+            border: 1px solid var(--hairline, var(--border)) !important;
+            border-radius: 14px !important;
+            background: var(--canvas-soft, var(--bg-body)) !important;
+            box-shadow: none !important;
+        }
+        .tool-wrapper .cg-output-area[style*="display: block"],
+        .tool-wrapper .cg-output-area[style*="display:block"],
+        #output-area.cg-output-area.is-visible {
+            display: block !important;
+        }
+        .cg-output-label,
+        #output-label.cg-output-label {
+            display: block !important;
+            width: 100% !important;
+            margin: 0 0 0.75rem 0 !important;
+            padding: 0 !important;
+            font-weight: 700 !important;
+            font-size: 0.95rem !important;
+            line-height: 1.35 !important;
+            color: var(--ink, var(--text-main)) !important;
+            word-break: break-word;
+            position: static !important;
+            float: none !important;
+        }
+        .cg-output-text,
+        #output-text.cg-output-text {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            display: block !important;
+            margin: 0 0 0.85rem 0 !important;
+            position: static !important;
+            float: none !important;
+            resize: vertical;
+            min-height: 7rem;
+        }
+        .cg-output-actions {
+            display: flex !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+            gap: 0.5rem;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
             box-sizing: border-box;
+            clear: both;
+            position: static !important;
+            float: none !important;
+        }
+        .tool-wrapper .cg-copy-btn.copy-output-btn,
+        #copy-btn.cg-copy-btn {
+            position: static !important;
+            float: none !important;
+            top: auto !important;
+            right: auto !important;
+            left: auto !important;
+            bottom: auto !important;
+            margin: 0 !important;
+            transform: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.45rem !important;
+            width: auto !important;
+            min-width: 8.5rem;
+            max-width: 100%;
+            padding: 0.65rem 1.15rem !important;
+            border-radius: 10px !important;
+            font-weight: 650 !important;
+            font-size: 0.875rem !important;
+            white-space: nowrap;
+            box-sizing: border-box !important;
+            z-index: 1;
+        }
+        .tool-wrapper .cg-copy-btn.copy-output-btn[style*="display: none"],
+        .tool-wrapper .cg-copy-btn.copy-output-btn[hidden] {
+            display: none !important;
         }
 
-        .copy-output-btn:hover {
-            background: var(--accent);
-            color: var(--on-primary, #0a0a0a);
-            border-color: var(--accent);
-        }
-
-        /* Labels */
         .form-group label {
             color: var(--text-main);
             display: block;
         }
 
+        /* Keep outer form card from clipping children */
+        .tool-wrapper > .card-section {
+            overflow: visible !important;
+            position: relative;
+        }
+
         @media (max-width: 520px) {
-            .cg-output-head {
-                flex-direction: column;
-                align-items: stretch;
+            .cg-output-actions {
+                justify-content: stretch !important;
             }
-            .copy-output-btn {
+            .tool-wrapper .cg-copy-btn.copy-output-btn,
+            #copy-btn.cg-copy-btn {
                 width: 100% !important;
+                min-width: 0;
             }
         }
     </style>

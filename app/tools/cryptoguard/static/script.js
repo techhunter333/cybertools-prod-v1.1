@@ -47,7 +47,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         outputText.value = '';
         outputArea.style.display = 'none';
-        if (copyBtn) copyBtn.style.display = 'none';
+        outputArea.hidden = true;
+        outputArea.classList.remove('is-visible');
+        if (copyBtn) {
+            copyBtn.style.display = 'none';
+            copyBtn.hidden = true;
+        }
         textDataInput.value = '';
     }
 
@@ -163,7 +168,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         hideError();
         outputArea.style.display = 'none';
-        if (copyBtn) copyBtn.style.display = 'none';
+        outputArea.hidden = true;
+        outputArea.classList.remove('is-visible');
+        if (copyBtn) {
+            copyBtn.style.display = 'none';
+            copyBtn.hidden = true;
+        }
 
         const currentOperation = operationInput.value || 'encrypt';
         const textData = textDataInput.value.trim();
@@ -197,8 +207,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             outputText.value = result;
+            outputArea.hidden = false;
+            outputArea.classList.add('is-visible');
             outputArea.style.display = 'block';
-            if (copyBtn) copyBtn.style.display = 'inline-flex';
+            if (copyBtn) {
+                copyBtn.hidden = false;
+                copyBtn.style.display = 'inline-flex';
+            }
         } catch (error) {
             console.error(error);
             showError(error && error.message ? error.message : 'Operation failed.');
@@ -241,8 +256,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!outputText.value) return;
             const done = function () {
                 const old = copyBtn.innerHTML;
-                copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>Copied!</span>';
-                setTimeout(function () { copyBtn.innerHTML = old; }, 2000);
+                copyBtn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i> <span>Copied!</span>';
+                setTimeout(function () {
+                    copyBtn.innerHTML = old || '<i class="fas fa-copy" aria-hidden="true"></i> <span>Copy output</span>';
+                }, 2000);
             };
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(outputText.value).then(done).catch(function () {

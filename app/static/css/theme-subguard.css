@@ -4512,13 +4512,24 @@ table th {
 /* Result / output areas */
 .result-section,
 .result-area,
-#output-area,
 #result-area {
   border-radius: var(--radius-lg);
+}
+/* CryptoGuard #output-area is a padded panel — don't only round it (clips label/copy) */
+#output-area.cg-output-area {
+  border-radius: 14px !important;
+  overflow: visible !important;
 }
 #output-text,
 .tool-wrapper textarea[readonly] {
   border-radius: var(--radius) !important;
+}
+/* Never absolute-position CryptoGuard copy against card corners */
+.tool-wrapper #copy-btn.cg-copy-btn,
+.tool-wrapper .cg-copy-btn {
+  position: static !important;
+  float: none !important;
+  transform: none !important;
 }
 
 /* Scrollbars (webkit) */
