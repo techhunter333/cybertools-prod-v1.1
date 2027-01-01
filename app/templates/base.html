@@ -40,23 +40,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
     {# display=swap avoids FOIT; Inter is non-blocking after first paint on cache hit #}
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     {# ?v= busts browser + SW cache after UI fixes #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-subguard.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-features.css') }}?v=9">
     {# Admin CSS only on /admin — saves ~20KB parse on every other page #}
     {% if load_admin_css %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v=9">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-mobile.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-spacexsi.css') }}?v=9">
     <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
-    <meta name="theme-color" content="#0a0a0a">
+    <meta name="theme-color" content="#000000">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="CyberSuite">
@@ -64,6 +65,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
+    <div id="scrollProgress" aria-hidden="true"></div>
+    <canvas id="bgWaveCanvas" aria-hidden="true"></canvas>
 
     {# ------------------------------------------------------------------
        Layout chrome opens here.
@@ -76,7 +79,12 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-top">
                 <div class="brand">
-                    <i class="fas fa-shield-halved"></i>
+                    <span class="brand-slash" aria-hidden="true">
+                        <svg viewBox="0 0 36 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 17L33 3" stroke="currentColor" stroke-width="2.1"/>
+                            <path d="M10 3L20 17" stroke="currentColor" stroke-width="2.1"/>
+                        </svg>
+                    </span>
                     <span class="brand-text">CyberSuite</span>
                     <button class="mobile-close-btn" id="sidebarClose" type="button" aria-label="Close menu">
                         <i class="fas fa-times"></i>
@@ -417,16 +425,17 @@
     })();
     </script>
     {# Core scripts deferred — HTML paints first; order preserved among deferred files #}
-    <script defer src="{{ url_for('static', filename='js/tools-catalog.js') }}?v=8"></script>
+    <script defer src="{{ url_for('static', filename='js/tools-catalog.js') }}?v=9"></script>
     {# tools-help (~24KB) only on tool pages, not dashboard/docs/auth #}
     {% if load_tools_help %}
-    <script defer src="{{ url_for('static', filename='js/tools-help.js') }}?v=8"></script>
+    <script defer src="{{ url_for('static', filename='js/tools-help.js') }}?v=9"></script>
     {% endif %}
-    <script defer src="{{ url_for('static', filename='js/main.js') }}?v=8"></script>
-    <script defer src="{{ url_for('static', filename='js/toasts.js') }}?v=8"></script>
-    <script defer src="{{ url_for('static', filename='js/app-features.js') }}?v=8"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}?v=9"></script>
+    <script defer src="{{ url_for('static', filename='js/toasts.js') }}?v=9"></script>
+    <script defer src="{{ url_for('static', filename='js/app-features.js') }}?v=9"></script>
+    <script defer src="{{ url_for('static', filename='js/waves.js') }}?v=9"></script>
     {% if load_stars_js %}
-    <script defer src="{{ url_for('static', filename='js/stars.js') }}?v=8"></script>
+    <script defer src="{{ url_for('static', filename='js/stars.js') }}?v=9"></script>
     {% endif %}
     <script>
       // Async footer stats — never blocks first paint

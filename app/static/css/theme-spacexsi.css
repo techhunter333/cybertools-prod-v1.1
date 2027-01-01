@@ -1,0 +1,716 @@
+/* ==========================================================================
+   CYBERSUITE — SPACEXSI ARCHITECTURAL DESIGN SYSTEM (OPTIMUSBOT.DEV THEME)
+   Layered AFTER style.css, theme-subguard.css, app-features.css, admin.css,
+   and app-mobile.css to unify the entire platform with zero feature breakage.
+   ========================================================================== */
+
+:root,
+html[data-theme="dark"] {
+  /* Exact SpaceXSI Dark Tokens */
+  --bg-base: #000000;
+  --bg-header: rgba(0, 0, 0, 0.84);
+  --bg-card-sxi: rgba(9, 9, 11, 0.84);
+  --bg-card-elev: rgba(14, 14, 18, 0.88);
+  --bg-card-hover: rgba(19, 19, 24, 0.90);
+  --bg-subtle: rgba(255, 255, 255, 0.035);
+  --bg-inset: rgba(5, 5, 7, 0.88);
+
+  --border-sxi: rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --accent-blue: #2563eb;
+  --accent-blue-ink: #3b82f6;
+  --accent-red: #ef4444;
+  --accent-green: #22c55e;
+
+  --btn-primary-bg: #ffffff;
+  --btn-primary-fg: #000000;
+  --btn-secondary-bg: #1c1c21;
+  --btn-secondary-fg: #ffffff;
+  --btn-secondary-hover: #27272e;
+
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Remap SubGuard / Legacy CyberSuite tokens to SpaceXSI */
+  --canvas: #000000;
+  --canvas-elevated: rgba(8, 8, 10, 0.90);
+  --canvas-soft: rgba(14, 14, 18, 0.90);
+  --canvas-card: rgba(9, 9, 11, 0.86);
+  --canvas-mid: rgba(255, 255, 255, 0.14);
+  --ink: #ffffff;
+  --body: #9ca3af;
+  --mute: #71717a;
+  --hairline: rgba(255, 255, 255, 0.10);
+  --primary: #ffffff;
+  --on-primary: #000000;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-muted: rgba(255, 255, 255, 0.045);
+
+  --radius: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.48);
+  --shadow-card: none;
+  --shadow-card-hover: none;
+
+  --bg-body: #000000;
+  --bg-sidebar: rgba(6, 6, 8, 0.92);
+  --bg-card: rgba(9, 9, 11, 0.86);
+  --text-main: #ffffff;
+  --text-muted: #71717a;
+  --sidebar-text-main: #ffffff;
+  --sidebar-text-muted: #71717a;
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-hover: rgba(255, 255, 255, 0.045);
+  --border: rgba(255, 255, 255, 0.10);
+  --input-bg: rgba(5, 5, 7, 0.90);
+}
+
+html[data-theme="light"] {
+  --bg-base: #f4f5f7;
+  --bg-header: rgba(255, 255, 255, 0.88);
+  --bg-card-sxi: rgba(255, 255, 255, 0.86);
+  --bg-card-elev: rgba(255, 255, 255, 0.92);
+  --bg-card-hover: rgba(250, 250, 252, 0.94);
+  --bg-subtle: rgba(0, 0, 0, 0.03);
+  --bg-inset: rgba(244, 245, 247, 0.86);
+
+  --border-sxi: rgba(0, 0, 0, 0.09);
+  --border-subtle: rgba(0, 0, 0, 0.065);
+  --border-strong: rgba(0, 0, 0, 0.20);
+
+  --accent-blue: #2563eb;
+  --accent-blue-ink: #2563eb;
+  --accent-red: #dc2626;
+  --accent-green: #16a34a;
+
+  --btn-primary-bg: #000000;
+  --btn-primary-fg: #ffffff;
+  --btn-secondary-bg: #e5e7eb;
+  --btn-secondary-fg: #09090b;
+  --btn-secondary-hover: #d1d5db;
+
+  --canvas: #f4f5f7;
+  --canvas-elevated: rgba(255, 255, 255, 0.92);
+  --canvas-soft: rgba(244, 245, 247, 0.90);
+  --canvas-card: rgba(255, 255, 255, 0.88);
+  --canvas-mid: rgba(0, 0, 0, 0.14);
+  --ink: #09090b;
+  --body: #4b5563;
+  --mute: #6b7280;
+  --hairline: rgba(0, 0, 0, 0.09);
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-muted: rgba(0, 0, 0, 0.035);
+
+  --radius: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.10);
+  --shadow-card: none;
+  --shadow-card-hover: none;
+
+  --bg-body: #f4f5f7;
+  --bg-sidebar: rgba(255, 255, 255, 0.90);
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --text-main: #09090b;
+  --text-muted: #6b7280;
+  --sidebar-text-main: #09090b;
+  --sidebar-text-muted: #6b7280;
+  --sidebar-border: rgba(0, 0, 0, 0.085);
+  --sidebar-hover: rgba(0, 0, 0, 0.035);
+  --border: rgba(0, 0, 0, 0.09);
+  --input-bg: #ffffff;
+}
+
+/* ==========================================================================
+   BASE, AMBIENT WAVE CANVAS & SCROLL PROGRESS
+   ========================================================================== */
+::selection {
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+body,
+body.light,
+body.dark {
+  font-family: var(--font) !important;
+  background-color: var(--bg-base) !important;
+  color: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, kbd, .mono, #live-clock, #time-left {
+  font-family: var(--font-mono) !important;
+}
+
+#scrollProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-red));
+  z-index: 9999;
+  pointer-events: none;
+}
+
+#bgWaveCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+html[data-ambient="off"] #bgWaveCanvas,
+#starfield-canvas {
+  display: none !important;
+}
+
+/* Let the SpaceXSI particle wave show subtly through the main canvas */
+.main-content {
+  background-color: transparent !important;
+}
+.main-content::before {
+  opacity: 0 !important;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 1px; }
+
+/* ==========================================================================
+   BRAND MARK & SIDEBAR
+   ========================================================================== */
+.sidebar {
+  background: var(--bg-sidebar) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-right: 1px solid var(--border-sxi) !important;
+}
+
+.brand-slash {
+  width: 30px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-slash svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand {
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+}
+
+.sidebar-collapse-btn,
+.mobile-close-btn,
+.mobile-nav-toggle,
+.user-profile,
+.avatar-circle,
+.sidebar-status-pill,
+.sidebar-empty-card,
+.sidebar-tip-card,
+.nav-link,
+.logout-link {
+  border-radius: 2px !important;
+}
+
+.menu-title {
+  font-family: var(--font-mono) !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.1em !important;
+}
+
+.nav-link.active {
+  background: var(--bg-subtle) !important;
+  box-shadow: inset 2px 0 0 var(--accent-blue), inset 0 0 0 1px var(--border-sxi) !important;
+}
+
+.nav-link.active i {
+  color: var(--accent-blue-ink) !important;
+}
+
+.blinking-dot {
+  background: var(--accent-blue-ink) !important;
+  box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5) !important;
+}
+
+/* ==========================================================================
+   TOP BAR, SEARCH & BUTTONS
+   ========================================================================== */
+.main-content > .top-bar,
+.public-topbar {
+  background: var(--bg-header) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+.page-title {
+  font-weight: 500 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.cs-top-search-field,
+.cs-top-search-btn,
+.cs-header-theme-btn,
+.status-badge,
+.dash-chip,
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-google,
+.copy-btn,
+.copy-icon-btn,
+.copy-output-btn,
+.public-login-btn {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+.cs-top-search-field {
+  background: var(--bg-card-sxi) !important;
+  border: 1px solid var(--border-sxi) !important;
+}
+
+.cs-top-search-field:focus-within {
+  border-color: var(--accent-blue) !important;
+}
+
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-fg) !important;
+  border: 1px solid var(--btn-primary-bg) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+}
+
+.btn-primary:hover,
+button.btn-primary:hover,
+a.btn-primary:hover {
+  opacity: 0.86;
+  transform: none !important;
+}
+
+.btn-secondary,
+button.btn-secondary,
+a.btn-secondary {
+  background: var(--btn-secondary-bg) !important;
+  color: var(--btn-secondary-fg) !important;
+  border: 1px solid var(--border-subtle) !important;
+  font-weight: 500 !important;
+}
+
+.btn-secondary:hover,
+button.btn-secondary:hover,
+a.btn-secondary:hover {
+  background: var(--btn-secondary-hover) !important;
+  border-color: var(--border-strong) !important;
+  transform: none !important;
+}
+
+/* ==========================================================================
+   DASHBOARD HERO & 1PX ARCHITECTURAL TOOL MATRIX
+   ========================================================================== */
+.dash-hero {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-sxi) !important;
+  border-radius: 2px !important;
+  position: relative;
+}
+
+.dash-hero::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--accent-blue);
+}
+
+.dash-hero-kicker {
+  font-family: var(--font-mono) !important;
+  font-size: 0.7rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.09em !important;
+  color: var(--accent-blue-ink) !important;
+}
+
+.dash-hero-title {
+  font-weight: 400 !important;
+  letter-spacing: -0.038em !important;
+}
+
+.dash-hero-title::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 1px;
+  background: var(--accent-red);
+  margin-top: 0.65rem;
+}
+
+.dash-chip {
+  font-family: var(--font-mono) !important;
+  font-size: 0.66rem !important;
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-sxi) !important;
+}
+
+.utilities-title {
+  font-family: var(--font-mono) !important;
+  font-size: 0.7rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em !important;
+  color: var(--mute) !important;
+}
+
+/* Sharp frosted tool cards */
+.tool-card,
+.card-wrapper .tool-card {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-sxi) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease !important;
+}
+
+.tool-card:hover,
+.card-wrapper .tool-card:hover {
+  background: var(--bg-card-hover) !important;
+  border-color: var(--border-strong) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.icon-box {
+  border-radius: 2px !important;
+}
+
+.fav-btn {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   FORMS, INPUTS, TOOL WRAPPERS, TABS, ALERTS & TABLES
+   ========================================================================== */
+.tool-wrapper,
+.card-section,
+.result-section,
+.instructions,
+.instructions-steg,
+.instructions-pb,
+.file-drop-area,
+.image-upload-container,
+.control-panel,
+.editor-toolbar,
+.canvas-wrapper,
+.vault-card-item,
+.add-new-bar,
+.status-box,
+.feed-item,
+.summary-item,
+.redirect-hop,
+.source-info,
+.val-card,
+.team-card,
+.faq-item,
+.contact-box {
+  border-radius: 2px !important;
+  border-color: var(--border-sxi) !important;
+  box-shadow: none !important;
+}
+
+.tool-wrapper {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="url"],
+input[type="number"],
+input[type="search"],
+input[type="file"],
+select,
+textarea {
+  border-radius: 2px !important;
+  background-color: var(--input-bg) !important;
+  border: 1px solid var(--border-sxi) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+.form-control:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22) !important;
+}
+
+.form-group label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.operation-selector,
+.tabs,
+.tabs-steg,
+.op-btn,
+.tab-link,
+.tab-link-steg,
+.radio-group label,
+.radio-group-hc label {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+.op-btn.active,
+.tab-link.active,
+.tab-link-steg.active,
+.radio-group input[type="radio"]:checked + label,
+.radio-group-hc input[type="radio"]:checked + label {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-fg) !important;
+  border-color: var(--btn-primary-bg) !important;
+}
+
+.alert {
+  border-radius: 2px !important;
+  border-left-width: 2px !important;
+  box-shadow: none !important;
+}
+
+table {
+  border-radius: 2px !important;
+  border-color: var(--border-sxi) !important;
+  box-shadow: none !important;
+}
+
+th {
+  font-family: var(--font-mono) !important;
+  font-size: 0.65rem !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* ==========================================================================
+   AUTH SPLIT-SCREEN (ALWAYS-DARK LEFT PANEL + SHARP RIGHT FORM)
+   ========================================================================== */
+.auth-panel-brand {
+  background: #000000 !important;
+  border-right: 1px solid var(--border-sxi) !important;
+}
+
+.auth-kicker {
+  font-family: var(--font-mono) !important;
+  color: #3b82f6 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em !important;
+  font-size: 0.68rem !important;
+}
+
+.auth-headline {
+  font-weight: 400 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.auth-headline::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 1px;
+  background: #ef4444;
+  margin-top: 0.75rem;
+}
+
+.auth-card,
+.auth-logo-mark,
+.auth-feature-icon,
+.auth-theme-btn,
+.auth-input {
+  border-radius: 2px !important;
+}
+
+.auth-card {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-sxi) !important;
+  box-shadow: none !important;
+}
+
+.auth-card h2 {
+  font-weight: 400 !important;
+  letter-spacing: -0.035em !important;
+}
+
+/* ==========================================================================
+   ADMIN PANEL (ALL 13 ADMIN PAGES)
+   ========================================================================== */
+.admin-nav,
+.admin-nav-link,
+.admin-stats .stat-card,
+.admin-stat,
+.admin-panel,
+.admin-meter,
+.admin-meter-fill,
+.admin-badge,
+.admin-pill,
+.admin-card,
+.admin-filter-btn,
+.admin-action-btn {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+.admin-nav,
+.admin-stats .stat-card,
+.admin-stat,
+.admin-panel {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: var(--border-sxi) !important;
+}
+
+.admin-nav-link.is-active {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-fg) !important;
+  box-shadow: none !important;
+}
+
+.admin-page-title {
+  font-weight: 400 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.admin-stats .stat-value,
+.admin-stat .stat-value {
+  font-weight: 400 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.admin-stats .stat-label,
+.admin-stat .stat-label {
+  font-family: var(--font-mono) !important;
+  font-size: 0.63rem !important;
+  letter-spacing: 0.09em !important;
+}
+
+.admin-meter-cpu { background: var(--accent-blue) !important; }
+.admin-meter-ram { background: var(--accent-green) !important; }
+
+/* ==========================================================================
+   MODALS, COMMAND PALETTE, TOASTS, HELP DRAWER & FOOTER
+   ========================================================================== */
+.cs-modal-card,
+.cs-palette-card,
+.cs-toast,
+.cs-help-drawer,
+.cs-notes-drawer,
+.cs-site-banner,
+.cs-tool-card-mini,
+.cs-filter-chip,
+.cs-cat-pill,
+.cs-quick-btn {
+  border-radius: 2px !important;
+}
+
+.cs-palette-card,
+.cs-modal-card {
+  background: var(--bg-card-elev) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+
+.main-footer {
+  background: color-mix(in srgb, var(--bg-base) 88%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border-subtle) !important;
+}
+
+.footer-col h4 {
+  font-family: var(--font-mono) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.09em !important;
+}
+
+/* Maintenance Page Overrides */
+.mnt-card,
+.mnt-badge,
+.mnt-icon,
+.mnt-meta-item,
+.mnt-btn,
+.mnt-icon-btn,
+.mnt-brand-mark,
+.mnt-progress {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+.mnt-card {
+  background: var(--bg-card-sxi) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: var(--border-sxi) !important;
+}
+
+.mnt-card::before {
+  height: 2px !important;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-red)) !important;
+  opacity: 0.9 !important;
+}
+
+.mnt-card h1 {
+  font-weight: 400 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.mnt-progress-bar {
+  background: linear-gradient(90deg, var(--accent-blue), #93c5fd, var(--accent-red)) !important;
+}
+
+.mnt-meta-label,
+.mnt-badge,
+.mnt-auto {
+  font-family: var(--font-mono) !important;
+}

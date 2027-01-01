@@ -1,8 +1,9 @@
 /* CyberSuite service worker — stronger offline shell + static tool assets */
-var CACHE = "cybersuite-shell-v8";
+var CACHE = "cybersuite-shell-v9";
 var SHELL = [
   "/static/css/style.css",
   "/static/css/theme-subguard.css",
+  "/static/css/theme-spacexsi.css",
   "/static/css/app-features.css",
   "/static/css/app-mobile.css",
   "/static/js/main.js",
@@ -10,6 +11,7 @@ var SHELL = [
   "/static/js/tools-catalog.js",
   "/static/js/tools-help.js",
   "/static/js/app-features.js",
+  "/static/js/waves.js",
   "/static/js/stars.js",
   "/static/manifest.webmanifest",
   "/static/icons/icon-192.png",
