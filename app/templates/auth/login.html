@@ -1,124 +1,371 @@
 {% extends "base.html" %}
-{% block title %}Login{% endblock %}
+{% block title %}CyberSuite — Zero-Knowledge Security Toolkit{% endblock %}
 {% block body_class %}auth-body{% endblock %}
 
 {% block auth_content %}
-<div class="auth-page">
-  <div class="auth-shell">
-    <!-- Brand panel: always black — NO theme toggles here (that caused black-on-black) -->
-    <aside class="auth-panel auth-panel-brand" id="auth-star-container">
-      <div class="auth-brand-stack">
-        <div class="auth-brand-inner">
-          <div class="auth-logo-mark" aria-hidden="true">
-            <i class="fas fa-shield-halved"></i>
-          </div>
-          <p class="auth-kicker">CyberSuite</p>
-          <h1 class="auth-headline">Security tools. Privacy first.</h1>
-          <p class="auth-sub">
-            Sign in to your local-first toolkit — crypto, intel, and utilities without handing over your secrets.
-          </p>
-          <ul class="auth-features">
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><span class="auth-feature-text">Client-side crypto</span></li>
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-bolt"></i></span><span class="auth-feature-text">20+ security tools</span></li>
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-moon"></i></span><span class="auth-feature-text">Dark / light / auto</span></li>
-          </ul>
-        </div>
-        <p class="auth-brand-foot">Local-first · Zero-knowledge oriented</p>
-      </div>
-    </aside>
+<div class="sxi-landing">
 
-    <!-- Form panel: theme changes HERE — ambient + light/dark toggles live only on this half -->
-    <section class="auth-panel auth-panel-form">
-      {# Icon-only toggles on form half — no tray/chip overlay #}
-      <div class="auth-float-actions" id="authFloatActions">
-        <button type="button" class="auth-theme-btn ambient-toggle-link" id="ambientToggleLink" title="Ambient background: On — click to turn off" aria-label="Ambient background On/Off" aria-pressed="true">
-          <i class="fas fa-star" id="ambient-toggle-icon"></i>
-        </button>
-        <button type="button" class="auth-theme-btn theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
-          <i class="fas fa-moon" id="theme-toggle-icon"></i>
-        </button>
-      </div>
-      <div class="auth-card">
-        <div class="auth-card-head">
-          <div class="auth-mobile-logo" aria-hidden="true">
-            <i class="fas fa-shield-halved"></i>
-          </div>
-          <h2>Welcome back</h2>
-          <p class="auth-card-sub">Log in to open your dashboard</p>
-        </div>
-
-        <form method="POST" class="auth-form" novalidate>
-                {% include "partials/csrf_field.html" %}
-          <div class="form-group">
-            <label for="loginEmail">Email</label>
-            <div class="auth-input-wrap">
-              <i class="fas fa-envelope auth-input-icon" aria-hidden="true"></i>
-              <input type="email" id="loginEmail" name="email" class="form-control auth-input" required
-                     placeholder="you@example.com" autocomplete="email">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="auth-label-row">
-              <label for="loginPass">Password</label>
-              <a href="{{ url_for('auth.forgot_password') }}" class="auth-link-sm">Forgot password?</a>
-            </div>
-            <div class="auth-input-wrap">
-              <i class="fas fa-key auth-input-icon" aria-hidden="true"></i>
-              <input type="password" id="loginPass" name="password" class="form-control auth-input" required
-                     placeholder="••••••••" autocomplete="current-password">
-              <button type="button" class="auth-eye" id="toggleLoginPass" aria-label="Show password">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-primary auth-submit">
-            <span>Sign in</span>
-            <i class="fas fa-arrow-right" aria-hidden="true"></i>
-          </button>
-
-          <p class="auth-alt-link">
-            <a href="{{ url_for('auth.resend_confirmation') }}">Didn’t receive confirmation email?</a>
-          </p>
-
-          <div class="auth-divider" role="separator">
-            <span>or</span>
-          </div>
-
-          <a href="{{ url_for('google.login') }}" class="btn-google">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18">
-            Continue with Google
+  <!-- FIXED 56PX SPACEXSI HEADER -->
+  <header class="sxi-nav">
+    <div class="sxi-container">
+      <div class="sxi-nav-inner">
+        <div class="sxi-nav-left">
+          <a href="#top" class="sxi-nav-brand" aria-label="CyberSuite">
+            <span class="brand-slash" aria-hidden="true">
+              <svg viewBox="0 0 36 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 17L33 3" stroke="currentColor" stroke-width="2.1"/>
+                <path d="M10 3L20 17" stroke="currentColor" stroke-width="2.1"/>
+              </svg>
+            </span>
+            <span>CyberSuite</span>
           </a>
-        </form>
 
-        <p class="auth-footer-switch">
-          No account?
-          <a href="{{ url_for('auth.register') }}">Create one</a>
-        </p>
+          <nav class="sxi-nav-links" aria-label="Landing navigation">
+            <a href="#modules">Modules</a>
+            <a href="#architecture">Architecture</a>
+            <a href="{{ url_for('main.security') }}">Security</a>
+            <a href="{{ url_for('main.faq') }}">FAQ</a>
+          </nav>
+        </div>
+
+        <div class="sxi-nav-right">
+          <button type="button" class="sxi-nav-icon ambient-toggle-link" id="ambientToggleLink" title="Toggle ambient wave" aria-label="Toggle ambient background" aria-pressed="true">
+            <i class="fas fa-star" id="ambient-toggle-icon"></i>
+          </button>
+          <button type="button" class="sxi-nav-icon theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
+            <i class="fas fa-moon" id="theme-toggle-icon"></i>
+          </button>
+          <button type="button" class="sxi-hdr-btn sxi-hdr-btn-sec" data-open-signin>
+            Sign in
+          </button>
+          <a href="{{ url_for('auth.register') }}" class="sxi-hdr-btn sxi-hdr-btn-pri">
+            Sign up <span>&gt;</span>
+          </a>
+        </div>
       </div>
-    </section>
+    </div>
+  </header>
+
+  <!-- SECTION 1: FULL-BLEED SPACEXSI HERO + 3D PARTICLE WAVE -->
+  <section id="top" class="sxi-hero">
+    <div class="sxi-container">
+      <div class="sxi-hero-eyebrow">
+        <span class="blinking-dot" aria-hidden="true"></span>
+        Zero-Knowledge · Local-First Security
+      </div>
+      <h1 class="sxi-hero-headline">
+        CyberSuite<br>for private security.
+      </h1>
+      <span class="sxi-micro-dash" aria-hidden="true"></span>
+    </div>
+
+    <div class="sxi-wave-stage" aria-hidden="true">
+      <canvas id="landingWaveCanvas"></canvas>
+    </div>
+
+    <div class="sxi-container">
+      <div class="sxi-hero-sub">
+        <div class="sxi-hero-sub-left">
+          <span class="sxi-micro-dash" style="margin-top: 0;" aria-hidden="true"></span>
+          <p class="sxi-hero-statement">
+            Encrypt, inspect, redact, and verify without handing over your secrets.
+            <span>36 browser-first cryptography, vault, privacy, and threat intelligence tools in one workspace.</span>
+          </p>
+          <div class="sxi-hero-actions">
+            <button type="button" class="sxi-btn sxi-btn-pri" data-open-signin>
+              Sign in <span>&gt;</span>
+            </button>
+            <a href="{{ url_for('auth.register') }}" class="sxi-btn sxi-btn-sec">
+              Create account
+            </a>
+          </div>
+        </div>
+
+        <a href="#modules" class="sxi-new-callout">
+          <span class="sxi-new-pill">V2</span>
+          <span style="font-weight: 500;">36 Security Utilities</span>
+          <span class="sxi-new-sep" aria-hidden="true"></span>
+          <span style="color: var(--mute);">Explore suite &gt;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 4-COLUMN ARCHITECTURAL CAPABILITY MATRIX -->
+  <section id="modules" class="sxi-section">
+    <div class="sxi-container">
+      <div class="sxi-sec-eyebrow">
+        <span class="sxi-sec-eyebrow-sq" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+        Platform Modules
+      </div>
+      <h2 class="sxi-sec-title">Precision tools. Every workflow covered.</h2>
+
+      <div class="sxi-cap-grid">
+        <div class="sxi-cap-cell">
+          <div>
+            <div class="sxi-cap-head">
+              <span class="sxi-cap-icon"><i class="fas fa-shield-alt"></i></span>
+              <span class="sxi-cap-kicker">Crypto</span>
+              <span class="sxi-cap-sub">AES &amp; HMAC</span>
+            </div>
+            <p class="sxi-cap-desc">Authenticated AES-GCM text and file encryption, HMAC signatures, hashing, and classical ciphers.</p>
+          </div>
+          <div class="sxi-cap-tags">
+            <span class="sxi-cap-tag">CryptoGuard</span>
+            <span class="sxi-cap-tag">File Locker</span>
+            <span class="sxi-cap-tag">HMAC-SHA256</span>
+            <span class="sxi-cap-tag">Base64 / Hex</span>
+          </div>
+        </div>
+
+        <div class="sxi-cap-cell">
+          <div>
+            <div class="sxi-cap-head">
+              <span class="sxi-cap-icon"><i class="fas fa-lock"></i></span>
+              <span class="sxi-cap-kicker">Vault</span>
+              <span class="sxi-cap-sub">Zero-Knowledge</span>
+            </div>
+            <p class="sxi-cap-desc">Client-side encrypted password manager, TOTP authenticator, entropy auditor, and breach check.</p>
+          </div>
+          <div class="sxi-cap-tags">
+            <span class="sxi-cap-tag">Password Vault</span>
+            <span class="sxi-cap-tag">Generator</span>
+            <span class="sxi-cap-tag">TOTP</span>
+            <span class="sxi-cap-tag">HIBP k-Anon</span>
+          </div>
+        </div>
+
+        <div class="sxi-cap-cell">
+          <div>
+            <div class="sxi-cap-head">
+              <span class="sxi-cap-icon"><i class="fas fa-eye-slash"></i></span>
+              <span class="sxi-cap-kicker">Privacy</span>
+              <span class="sxi-cap-sub">Media &amp; Share</span>
+            </div>
+            <p class="sxi-cap-desc">LSB steganography, frosted-glass image redaction, EXIF scrubbing, watermarking, and encrypted sharing.</p>
+          </div>
+          <div class="sxi-cap-tags">
+            <span class="sxi-cap-tag">Steganography</span>
+            <span class="sxi-cap-tag">Redactor</span>
+            <span class="sxi-cap-tag">EXIF Strip</span>
+            <span class="sxi-cap-tag">Secure Paste</span>
+          </div>
+        </div>
+
+        <div class="sxi-cap-cell">
+          <div>
+            <div class="sxi-cap-head">
+              <span class="sxi-cap-icon"><i class="fas fa-globe"></i></span>
+              <span class="sxi-cap-kicker">Network</span>
+              <span class="sxi-cap-sub">Intel &amp; Audit</span>
+            </div>
+            <p class="sxi-cap-desc">Multi-engine threat lookups, redirect path tracing, WHOIS, CIDR subnets, JWT &amp; cert inspection.</p>
+          </div>
+          <div class="sxi-cap-tags">
+            <span class="sxi-cap-tag">Threat Lookup</span>
+            <span class="sxi-cap-tag">Redirect Tracer</span>
+            <span class="sxi-cap-tag">JWT Debugger</span>
+            <span class="sxi-cap-tag">Subnet Calc</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: CONTRAST ARCHITECTURE SPLIT -->
+  <section id="architecture" class="sxi-section" style="padding-top: 0;">
+    <div class="sxi-container">
+      <div class="sxi-split-arch">
+        <div class="sxi-split-pane">
+          <div>
+            <div class="sxi-sec-eyebrow">
+              <span class="sxi-sec-eyebrow-sq" aria-hidden="true"><i class="fas fa-key"></i></span>
+              Zero-Knowledge Architecture
+            </div>
+            <h3 style="font-size: 1.35rem; font-weight: 400; letter-spacing: -0.03em; color: var(--ink); margin: 0 0 0.75rem;">
+              Keys stay on your device.
+            </h3>
+            <p style="font-size: 0.84rem; color: var(--body); line-height: 1.65; margin: 0 0 1.25rem;">
+              Every cryptographic module runs locally via the browser Web Crypto API. Share links embed decryption keys in the URL fragment so servers never see your plaintext or keys.
+            </p>
+          </div>
+          <div class="sxi-hero-actions">
+            <button type="button" class="sxi-btn sxi-btn-pri" data-open-signin>
+              Open workspace <span>&gt;</span>
+            </button>
+            <a href="{{ url_for('main.security') }}" class="sxi-btn sxi-btn-sec">
+              Security model
+            </a>
+          </div>
+        </div>
+
+        <div class="sxi-split-pane sxi-split-pane-dark">
+          <div>
+            <span style="display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; color: #ffffff; border: 1px solid rgba(255,255,255,0.22); padding: 0.2rem 0.55rem; border-radius: 2px; margin-bottom: 1rem;">
+              SECURITY SPEC · TLS 1.3
+            </span>
+            <p style="font-size: 0.82rem; color: #9ca3af; line-height: 1.6; margin: 0;">
+              Built for analysts, engineers, and privacy-first workflows.
+            </p>
+            <div class="sxi-spec-list">
+              <div class="sxi-spec-row"><span>Symmetric Cipher</span><span>AES-GCM-256</span></div>
+              <div class="sxi-spec-row"><span>Key Derivation</span><span>PBKDF2-SHA256</span></div>
+              <div class="sxi-spec-row"><span>Signing &amp; Integrity</span><span>HMAC-SHA256</span></div>
+              <div class="sxi-spec-row"><span>Session Policy</span><span>HttpOnly · Midnight IST</span></div>
+              <div class="sxi-spec-row"><span>Form Protection</span><span>CSRF Token Enforced</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANDING FOOTER -->
+  <footer class="sxi-landing-footer">
+    <div class="sxi-container">
+      <div class="sxi-landing-footer-inner">
+        <div>&copy; <span id="sxiYear"></span> CyberSuite · Zero-Knowledge Security Toolkit</div>
+        <div class="sxi-landing-footer-links">
+          <a href="{{ url_for('main.about') }}">About</a>
+          <a href="{{ url_for('main.security') }}">Security</a>
+          <a href="{{ url_for('main.faq') }}">FAQ</a>
+          <a href="{{ url_for('main.privacy_policy') }}">Privacy</a>
+          <a href="{{ url_for('main.terms_of_service') }}">Terms</a>
+          <a href="{{ url_for('main.contact') }}">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- SIGN IN MODAL OVERLAY (OPENS WHEN CLICKING SIGN IN) -->
+<div class="sxi-auth-modal" id="sxiSignInModal" role="dialog" aria-modal="true" aria-labelledby="sxiSignInTitle" aria-hidden="true">
+  <div class="sxi-auth-modal-card">
+    <button type="button" class="sxi-auth-modal-close" id="sxiCloseSignIn" aria-label="Close sign in">
+      <i class="fas fa-times"></i>
+    </button>
+
+    <div class="sxi-auth-kicker">CyberSuite · Authentication</div>
+    <h2 class="sxi-auth-title" id="sxiSignInTitle">Sign in</h2>
+    <p class="sxi-auth-sub">Enter your credentials to launch the security workspace.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+      {% include "partials/csrf_field.html" %}
+      <div class="form-group">
+        <label for="loginEmail">Email Address</label>
+        <input type="email" id="loginEmail" name="email" class="form-control" required
+               placeholder="you@example.com" autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.42rem;">
+          <label for="loginPass" style="margin-bottom: 0;">Password</label>
+          <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 0.72rem; color: var(--accent-blue-ink); text-decoration: none;">Forgot password?</a>
+        </div>
+        <div class="sxi-pass-wrap">
+          <input type="password" id="loginPass" name="password" class="form-control" required
+                 placeholder="••••••••" autocomplete="current-password">
+          <button type="button" class="sxi-pass-eye" id="toggleLoginPass" aria-label="Show password">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width: 100%; height: 38px;">
+        Sign in <span>&gt;</span>
+      </button>
+
+      <p style="text-align: center; margin: 0.85rem 0 0; font-size: 0.74rem;">
+        <a href="{{ url_for('auth.resend_confirmation') }}" style="color: var(--mute); text-decoration: none;">Didn’t receive confirmation email?</a>
+      </p>
+
+      <div class="sxi-auth-divider" role="separator">
+        <hr><span>or</span><hr>
+      </div>
+
+      <a href="{{ url_for('google.login') }}" class="btn-google" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; height: 38px; border: 1px solid var(--border-strong); background: var(--bg-inset); color: var(--ink); font-size: 0.8rem; font-weight: 500; text-decoration: none;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="16" height="16">
+        <span>Continue with Google</span>
+      </a>
+    </form>
+
+    <p class="sxi-auth-switch">
+      No account? <a href="{{ url_for('auth.register') }}">Create one &gt;</a>
+    </p>
   </div>
 </div>
 
 <script>
 (function () {
+  var yr = document.getElementById('sxiYear');
+  if (yr) yr.textContent = new Date().getFullYear();
+
+  var modal = document.getElementById('sxiSignInModal');
+  var closeBtn = document.getElementById('sxiCloseSignIn');
+  var emailInput = document.getElementById('loginEmail');
+
+  function openSignIn() {
+    if (!modal) return;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { if (emailInput) emailInput.focus(); }, 60);
+  }
+
+  function closeSignIn() {
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  document.querySelectorAll('[data-open-signin]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      openSignIn();
+    });
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', closeSignIn);
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeSignIn();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSignIn();
+  });
+
+  // Auto-open Sign In modal if ?open=signin or if a login error was flashed
+  var params = new URLSearchParams(window.location.search || '');
+  if (params.get('open') === 'signin') {
+    openSignIn();
+  } else {
+    var flashes = document.querySelectorAll('.flash-toast-source .alert');
+    flashes.forEach(function (f) {
+      var txt = (f.textContent || '').trim().toLowerCase();
+      if (txt && txt.indexOf('please log in to access this page') === -1) {
+        openSignIn();
+      }
+    });
+  }
+
+  // Password eye toggle
   var btn = document.getElementById('toggleLoginPass');
   var input = document.getElementById('loginPass');
-  if (!btn || !input) return;
-  btn.addEventListener('click', function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-    var show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
-    var icon = btn.querySelector('i');
-    if (icon) {
-      icon.classList.remove('fa-eye', 'fa-eye-slash');
-      icon.classList.add(show ? 'fa-eye-slash' : 'fa-eye');
-    }
-  });
+  if (btn && input) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      var icon = btn.querySelector('i');
+      if (icon) {
+        icon.classList.remove('fa-eye', 'fa-eye-slash');
+        icon.classList.add(show ? 'fa-eye-slash' : 'fa-eye');
+      }
+    });
+  }
 })();
 </script>
 {% endblock %}

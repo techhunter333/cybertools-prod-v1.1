@@ -1,110 +1,103 @@
 {% extends "base.html" %}
-{% block title %}Create Account{% endblock %}
+{% block title %}Create Account | CyberSuite{% endblock %}
 {% block body_class %}auth-body{% endblock %}
 
 {% block auth_content %}
-<div class="auth-page">
-  <div class="auth-shell">
-    <!-- Brand panel: always black — toggles live on form half only -->
-    <aside class="auth-panel auth-panel-brand" id="auth-star-container">
-      <div class="auth-brand-stack">
-        <div class="auth-brand-inner">
-          <div class="auth-logo-mark" aria-hidden="true">
-            <i class="fas fa-user-shield"></i>
-          </div>
-          <p class="auth-kicker">CyberSuite</p>
-          <h1 class="auth-headline">Join the suite. Stay private.</h1>
-          <p class="auth-sub">
-            One account for AES crypto, hashing, secure sharing, and threat utilities — designed so secrets stay yours.
-          </p>
-          <ul class="auth-features">
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-shield-halved"></i></span><span class="auth-feature-text">Zero-knowledge oriented crypto</span></li>
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-star"></i></span><span class="auth-feature-text">Favorites &amp; activity log</span></li>
-            <li><span class="auth-feature-icon" aria-hidden="true"><i class="fas fa-keyboard"></i></span><span class="auth-feature-text">Search &amp; command palette</span></li>
-          </ul>
-        </div>
-        <p class="auth-brand-foot">Strong passwords required · Email verification</p>
-      </div>
-    </aside>
+<div class="sxi-auth-shell">
 
-    <!-- Form panel: theme changes HERE -->
-    <section class="auth-panel auth-panel-form">
-      <div class="auth-float-actions" id="authFloatActions">
-        <button type="button" class="auth-theme-btn ambient-toggle-link" id="ambientToggleLink" title="Ambient background: On — click to turn off" aria-label="Ambient background On/Off" aria-pressed="true">
-          <i class="fas fa-star" id="ambient-toggle-icon"></i>
-        </button>
-        <button type="button" class="auth-theme-btn theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
-          <i class="fas fa-moon" id="theme-toggle-icon"></i>
-        </button>
-      </div>
-      <div class="auth-card auth-card-register">
-        <div class="auth-card-head">
-          <div class="auth-mobile-logo" aria-hidden="true">
-            <i class="fas fa-shield-halved"></i>
-          </div>
-          <h2>Create account</h2>
-          <p class="auth-card-sub">Start with a username, email, and strong password</p>
+  <header class="sxi-nav">
+    <div class="sxi-container">
+      <div class="sxi-nav-inner">
+        <div class="sxi-nav-left">
+          <a href="{{ url_for('auth.login') }}" class="sxi-nav-brand" aria-label="CyberSuite Home">
+            <span class="brand-slash" aria-hidden="true">
+              <svg viewBox="0 0 36 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 17L33 3" stroke="currentColor" stroke-width="2.1"/>
+                <path d="M10 3L20 17" stroke="currentColor" stroke-width="2.1"/>
+              </svg>
+            </span>
+            <span>CyberSuite</span>
+          </a>
         </div>
 
-        <form method="POST" class="auth-form" novalidate>
-                {% include "partials/csrf_field.html" %}
-          <div class="form-group">
-            <label for="regUsername">Username</label>
-            <div class="auth-input-wrap">
-              <i class="fas fa-user auth-input-icon" aria-hidden="true"></i>
-              <input type="text" id="regUsername" name="username" class="form-control auth-input" required
-                     placeholder="3–20 characters" autocomplete="username" minlength="3" maxlength="20">
-            </div>
-            <span class="validation-error" id="username-error"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="regEmail">Email</label>
-            <div class="auth-input-wrap">
-              <i class="fas fa-envelope auth-input-icon" aria-hidden="true"></i>
-              <input type="email" id="regEmail" name="email" class="form-control auth-input" required
-                     placeholder="you@example.com" autocomplete="email">
-            </div>
-            <span class="validation-error" id="email-error"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="passwordInput">Password</label>
-            <div class="auth-input-wrap">
-              <i class="fas fa-key auth-input-icon" aria-hidden="true"></i>
-              <input type="password" id="passwordInput" name="password" class="form-control auth-input" required
-                     placeholder="Min. 12 characters" autocomplete="new-password">
-              <button type="button" class="auth-eye" id="toggleRegPass" aria-label="Show password">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-            <span class="validation-error" id="password-error"></span>
-
-            <div class="password-requirements" id="password-requirements" aria-live="polite">
-              <div class="pw-req-title">Password checklist</div>
-              <div class="req-grid">
-                <span id="req-len" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> 12+ chars</span>
-                <span id="req-num" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Number</span>
-                <span id="req-up" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Uppercase</span>
-                <span id="req-spec" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Symbol</span>
-                <span id="req-low" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Lowercase</span>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-primary auth-submit">
-            <span>Create account</span>
-            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        <div class="sxi-nav-right">
+          <button type="button" class="sxi-nav-icon ambient-toggle-link" id="ambientToggleLink" title="Toggle ambient wave" aria-label="Toggle ambient background" aria-pressed="true">
+            <i class="fas fa-star" id="ambient-toggle-icon"></i>
           </button>
-        </form>
-
-        <p class="auth-footer-switch">
-          Already registered?
-          <a href="{{ url_for('auth.login') }}">Log in</a>
-        </p>
+          <button type="button" class="sxi-nav-icon theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
+            <i class="fas fa-moon" id="theme-toggle-icon"></i>
+          </button>
+          <a href="{{ url_for('auth.login') }}?open=signin" class="sxi-hdr-btn sxi-hdr-btn-sec">Sign in</a>
+          <a href="{{ url_for('auth.register') }}" class="sxi-hdr-btn sxi-hdr-btn-pri">Sign up &gt;</a>
+        </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </header>
+
+  <main class="sxi-auth-center">
+    <div class="sxi-auth-panel">
+      <div class="sxi-auth-kicker">CyberSuite · New Account</div>
+      <h1 class="sxi-auth-title">Create account</h1>
+      <p class="sxi-auth-sub">Start with a username, email, and strong 12+ character passphrase.</p>
+
+      <form method="POST" class="auth-form" novalidate>
+        {% include "partials/csrf_field.html" %}
+        <div class="form-group">
+          <label for="regUsername">Username</label>
+          <input type="text" id="regUsername" name="username" class="form-control" required
+                 placeholder="3–20 characters" autocomplete="username" minlength="3" maxlength="20">
+          <span class="validation-error" id="username-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" name="email" class="form-control" required
+                 placeholder="you@example.com" autocomplete="email">
+          <span class="validation-error" id="email-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <div class="sxi-pass-wrap">
+            <input type="password" id="passwordInput" name="password" class="form-control" required
+                   placeholder="Min. 12 characters" autocomplete="new-password">
+            <button type="button" class="sxi-pass-eye" id="toggleRegPass" aria-label="Show password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <span class="validation-error" id="password-error"></span>
+
+          <div class="password-requirements" id="password-requirements" aria-live="polite" style="margin-top: 0.7rem; padding: 0.75rem 0.85rem; background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 2px; font-family: var(--font-mono); font-size: 0.66rem;">
+            <div style="text-transform: uppercase; letter-spacing: 0.08em; color: var(--mute); margin-bottom: 0.45rem;">Password checklist</div>
+            <div class="req-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem;">
+              <span id="req-len" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> 12+ chars</span>
+              <span id="req-num" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Number</span>
+              <span id="req-up" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Uppercase</span>
+              <span id="req-spec" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Symbol</span>
+              <span id="req-low" class="req-item is-pending"><i class="fas fa-circle" aria-hidden="true"></i> Lowercase</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%; height: 38px;">
+          Create account <span>&gt;</span>
+        </button>
+
+        <div class="sxi-auth-divider" role="separator">
+          <hr><span>or</span><hr>
+        </div>
+
+        <a href="{{ url_for('google.login') }}" class="btn-google" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; height: 38px; border: 1px solid var(--border-strong); background: var(--bg-inset); color: var(--ink); font-size: 0.8rem; font-weight: 500; text-decoration: none;">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="16" height="16">
+          <span>Continue with Google</span>
+        </a>
+      </form>
+
+      <p class="sxi-auth-switch">
+        Already registered? <a href="{{ url_for('auth.login') }}?open=signin">Sign in &gt;</a>
+      </p>
+    </div>
+  </main>
 </div>
 
 <script>
@@ -119,7 +112,6 @@ document.addEventListener('DOMContentLoaded', function () {
       var show = passwordInput.type === 'password';
       passwordInput.type = show ? 'text' : 'password';
       toggleIcon.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-      toggleIcon.setAttribute('aria-pressed', show ? 'true' : 'false');
       var icon = toggleIcon.querySelector('i');
       if (icon) {
         icon.classList.remove('fa-eye', 'fa-eye-slash');
@@ -146,11 +138,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var ok = item.regex.test(val);
       el.classList.toggle('is-valid', ok);
       el.classList.toggle('is-pending', !ok);
-      el.style.color = '';
-      el.style.fontWeight = '';
+      el.style.color = ok ? 'var(--accent-green)' : 'var(--mute)';
       if (icon) {
         icon.className = ok ? 'fas fa-check-circle' : 'fas fa-circle';
-        icon.style.color = '';
       }
     });
   }

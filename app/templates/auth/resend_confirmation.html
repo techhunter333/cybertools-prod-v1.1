@@ -1,36 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Resend Confirmation{% endblock %}
+{% block title %}Resend Confirmation | CyberSuite{% endblock %}
 {% block body_class %}auth-body{% endblock %}
 
 {% block auth_content %}
-<div class="split-container">
-    <div class="split-brand">
-        <div class="brand-content">
-            <i class="fas fa-envelope-open-text brand-icon-large"></i>
-            <h1>Verify Account</h1>
-            <p>Missed the email? We can send you a new one.</p>
+<div class="sxi-auth-shell">
+  <header class="sxi-nav">
+    <div class="sxi-container">
+      <div class="sxi-nav-inner">
+        <a href="{{ url_for('auth.login') }}" class="sxi-nav-brand">
+          <span class="brand-slash" aria-hidden="true">
+            <svg viewBox="0 0 36 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 17L33 3" stroke="currentColor" stroke-width="2.1"/>
+              <path d="M10 3L20 17" stroke="currentColor" stroke-width="2.1"/>
+            </svg>
+          </span>
+          <span>CyberSuite</span>
+        </a>
+        <div class="sxi-nav-right">
+          <button type="button" class="sxi-nav-icon theme-toggle-link" title="Toggle theme" aria-label="Toggle theme">
+            <i class="fas fa-moon" id="theme-toggle-icon"></i>
+          </button>
+          <a href="{{ url_for('auth.login') }}?open=signin" class="sxi-hdr-btn sxi-hdr-btn-sec">Sign in</a>
+          <a href="{{ url_for('auth.register') }}" class="sxi-hdr-btn sxi-hdr-btn-pri">Sign up &gt;</a>
         </div>
+      </div>
     </div>
+  </header>
 
-    <div class="split-form">
-        <div class="auth-box">
-            <div class="mobile-brand"> <i class="fas fa-envelope-open-text brand-icon-large"></i></div>
-            <h2>Resend Link</h2>
+  <main class="sxi-auth-center">
+    <div class="sxi-auth-panel">
+      <div class="sxi-auth-kicker">CyberSuite · Verification</div>
+      <h1 class="sxi-auth-title">Resend confirmation</h1>
+      <p class="sxi-auth-sub">Request a fresh verification link for your CyberSuite account.</p>
 
-
-            <form method="POST">
-                {% include "partials/csrf_field.html" %}
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" name="email" class="form-control" required placeholder="you@example.com">
-                </div>
-                <button type="submit" class="btn-primary">Send New Link</button>
-            </form>
-
-            <p style="margin-top: 30px; text-align: center; color: var(--text-muted);">
-                Back to <a href="{{ url_for('auth.login') }}" style="color: var(--accent); font-weight: 600;">Log in</a>
-            </p>
+      <form method="POST">
+        {% include "partials/csrf_field.html" %}
+        <div class="form-group">
+          <label for="resendEmail">Email Address</label>
+          <input type="email" id="resendEmail" name="email" class="form-control" required placeholder="you@example.com" autocomplete="email">
         </div>
+        <button type="submit" class="btn-primary" style="width: 100%; height: 38px;">
+          Send new link <span>&gt;</span>
+        </button>
+      </form>
+
+      <p class="sxi-auth-switch">
+        Back to <a href="{{ url_for('auth.login') }}?open=signin">Sign in &gt;</a>
+      </p>
     </div>
+  </main>
 </div>
 {% endblock %}

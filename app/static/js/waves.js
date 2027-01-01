@@ -50,16 +50,32 @@
 
     var w = 0;
     var h = 0;
+    var heroEl = document.getElementById('landingWaveCanvas');
+    var heroCtx = heroEl ? heroEl.getContext('2d') : null;
+    var hw = 0;
+    var hh = 0;
+
     function resize() {
-      var rect = bgEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
       var maxDpr = window.innerWidth < 768 ? 1.5 : 2;
       var dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      w = rect.width;
-      h = rect.height;
-      bgEl.width = Math.floor(w * dpr);
-      bgEl.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var rect = bgEl.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        w = rect.width;
+        h = rect.height;
+        bgEl.width = Math.floor(w * dpr);
+        bgEl.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (heroEl && heroCtx) {
+        var hRect = heroEl.getBoundingClientRect();
+        if (hRect.width && hRect.height) {
+          hw = hRect.width;
+          hh = hRect.height;
+          heroEl.width = Math.floor(hw * dpr);
+          heroEl.height = Math.floor(hh * dpr);
+          heroCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
     }
     resize();
     window.addEventListener('resize', resize, { passive: true });
@@ -119,12 +135,45 @@
       }
     }
 
+    function drawHeroWave(t) {
+      if (!heroCtx || !hw || !hh) return;
+      if (document.documentElement.getAttribute('data-ambient') === 'off') {
+        heroCtx.clearRect(0, 0, hw, hh);
+        return;
+      }
+      heroCtx.clearRect(0, 0, hw, hh);
+      var cols = hw < 640 ? 64 : 124;
+      var rows = hw < 640 ? 14 : 20;
+      var px = pointer.sx * 18;
+      var py = pointer.sy * 10;
+
+      for (var r = 0; r < rows; r++) {
+        var vn = r / (rows - 1);
+        for (var i = 0; i < cols; i++) {
+          var un = i / (cols - 1);
+          var x = un * hw + px * (0.25 + vn * 0.45);
+          var phase = un * Math.PI * 2.6 - t * 0.65;
+          var twist = Math.sin(phase + vn * 1.9) * (hh * 0.24);
+          var braid = Math.cos(phase * 0.72 - vn * 2.5 + t * 0.28) * (hh * 0.14);
+          var y = hh * 0.5 + twist * (0.5 + vn * 0.55) + braid * (vn - 0.5) * 1.5 + py * (0.2 + vn * 0.35);
+
+          if (y < 0 || y > hh || x < 0 || x > hw) continue;
+          var env = Math.sin(un * Math.PI) * (0.32 + 0.68 * Math.sin(vn * Math.PI));
+          var isRed = (r === 5 || r === 13) && Math.sin(un * 9 - t * 0.8) > -0.15;
+          var alpha = Math.max(0.04, Math.min(0.92, env * 0.88));
+          heroCtx.fillStyle = dotColor(isRed ? 0.84 : (r % 5 === 0 ? 0.48 : 0.14), alpha);
+          heroCtx.fillRect(x, y, 1.55, 1.55);
+        }
+      }
+    }
+
     var raf = 0;
     function render(now) {
       var t = reduced ? 0.6 : now * 0.001;
       pointer.sx += (pointer.nx - pointer.sx) * 0.05;
       pointer.sy += (pointer.ny - pointer.sy) * 0.05;
       drawBgWave(t);
+      drawHeroWave(t);
       if (!reduced) raf = requestAnimationFrame(render);
     }
 
