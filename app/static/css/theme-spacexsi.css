@@ -1092,6 +1092,83 @@ th {
 .admin-meter-ram { background: var(--accent-green) !important; }
 
 /* ==========================================================================
+   HELP DRAWER FIX (DESKTOP KEEPS PAGE VISIBLE BEHIND FROSTED BACKDROP)
+   ========================================================================== */
+@media (min-width: 901px) {
+  html.cs-help-open body.cs-help-open > .app-container,
+  body.cs-help-open > .app-container {
+    display: flex !important;
+  }
+
+  .cs-help-drawer,
+  html[data-theme="light"] .cs-help-drawer,
+  html[data-theme="dark"] .cs-help-drawer {
+    background: rgba(0, 0, 0, 0.52) !important;
+    background-color: rgba(0, 0, 0, 0.52) !important;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .cs-help-panel,
+  html[data-theme="light"] .cs-help-panel,
+  html[data-theme="dark"] .cs-help-panel {
+    width: min(420px, 100%) !important;
+    background: var(--bg-card-elev) !important;
+    border-left: 1px solid var(--border-strong) !important;
+    box-shadow: -16px 0 48px rgba(0, 0, 0, 0.45) !important;
+  }
+}
+
+.cs-help-header,
+.cs-help-body,
+html[data-theme="light"] .cs-help-header,
+html[data-theme="light"] .cs-help-body {
+  background: var(--bg-card-elev) !important;
+}
+
+.cs-help-footer,
+html[data-theme="light"] .cs-help-footer {
+  background: var(--bg-inset) !important;
+  border-top: 1px solid var(--border-sxi) !important;
+  box-shadow: none !important;
+}
+
+.cs-help-kicker,
+.cs-help-body h3 {
+  font-family: var(--font-mono) !important;
+  letter-spacing: 0.09em !important;
+}
+
+.cs-help-kicker {
+  color: var(--accent-blue-ink) !important;
+}
+
+.cs-help-header h2 {
+  font-weight: 400 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.cs-help-privacy,
+.cs-help-close,
+.cs-help-done {
+  border-radius: 2px !important;
+}
+
+.cs-help-privacy {
+  background: var(--bg-inset) !important;
+  border: 1px solid var(--border-sxi) !important;
+  border-left: 2px solid var(--accent-blue) !important;
+  font-family: var(--font-mono);
+  font-size: 0.74rem !important;
+}
+
+.cs-help-done {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-fg) !important;
+  border-color: var(--btn-primary-bg) !important;
+}
+
+/* ==========================================================================
    MODALS, COMMAND PALETTE, TOASTS, FOOTER & MAINTENANCE
    ========================================================================== */
 .cs-modal-card,
